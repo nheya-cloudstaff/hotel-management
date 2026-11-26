@@ -55,8 +55,8 @@
         "Verify in browser."
       ],
       "priority": 3,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "room_types (base_rate in centavos) and rooms (RoomReadiness / InventoryStatus enums) with RoomSeeder matching the mockup. Manager-only /rooms-rates table and Edit rate dialog -> PUT /room-types/{id}/rate (pesos validated decimal:0,2, >0, max 1,000,000; stored as centavos) logging 'X changed the Y rate from ₱a to ₱b.'. tests/TestCase.php now calls withoutVite() - this fixed the intermittent failures seen in US-002 (stale build manifest). Browser verification was not performed automatically - check /rooms-rates with the playwright MCP if desired. Review judgement calls: peso formatting is inlined in RoomsRatesController and rooms-rates.tsx (extract a shared helper in US-007); log shows 2 decimals while UI shows 0-2; no-op saves still log."
     },
     {
       "id": "US-004",

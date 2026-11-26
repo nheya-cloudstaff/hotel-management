@@ -4,6 +4,8 @@
 - Tests are Pest on MySQL (`suitescape_test`); use `freezeSecond()` (not `freezeTime()`) when asserting DB timestamps.
 - Inertia pages live in `resources/js/pages` (lowercase); `config/inertia.php` points the test page finder there.
 - Property-wide settings and the business date come from `Property::current()`; build new modules by adding them to `$builtModules` in routes/web.php and registering real routes with the same `module:<key>` middleware.
+- Money is integer centavos; show it in the UI with Intl `en-PH` PHP (0-2 decimals) and in logs as `'₱'.number_format($c / 100, 2)`. Extract a shared helper once a second caller appears.
+- Tests run with `withoutVite()` (tests/TestCase.php), so they don't depend on `npm run build`.
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-26 - US-001
@@ -24,4 +26,14 @@
   - Shared props call `Property::current()`, so every feature test gets a property row automatically; create one with `Property::factory()` first when the test needs specific values.
   - Times are stored as 'HH:MM' strings validated with `date_format:H:i`.
   - Format the business date for display with `->format('l, F j, Y')` (already shared as `property.business_date`).
+---
+
+## 2026-11-26 - US-003
+- Implemented rooms & rates: RoomType/Room models, RoomReadiness/InventoryStatus enums, migrations, factories, RoomSeeder (mockup data), manager-only /rooms-rates page with table and Edit rate dialog, rate update with validation and activity log.
+- Files changed: app/Enums/{RoomReadiness,InventoryStatus}.php, app/Models/{Room,RoomType}.php, room_types/rooms migrations, database/factories/{Room,RoomType}Factory.php, database/seeders/{RoomSeeder,DatabaseSeeder}.php, app/Http/Requests/UpdateRoomTypeRateRequest.php, app/Http/Controllers/RoomsRatesController.php, routes/web.php, resources/js/pages/rooms-rates.tsx, tests/TestCase.php, tests/Feature/{RoomsRatesTest,ModuleAccessTest}.php.
+- Tests written: 9 tests across 1 file (RoomsRatesTest), hand-written; ModuleAccessTest placeholder check moved to /maintenance.
+- **Learnings for future iterations:**
+  - When a module gets a real page, the US-001 placeholder test must target a module that is still a placeholder.
+  - Stale `public/build/manifest.json` made Inertia pages 500 in tests until `withoutVite()` was added.
+  - The starter's shadcn Dialog/Select components (resources/js/components/ui) work well for modal forms with `useForm`.
 ---

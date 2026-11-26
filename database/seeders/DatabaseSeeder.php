@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         Property::current();
+        $this->call(RoomSeeder::class);
 
         User::factory()->create([
             'name' => 'Hotel Manager',
