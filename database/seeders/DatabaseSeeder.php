@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\Property;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -10,6 +11,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        Property::current();
+
         User::factory()->create([
             'name' => 'Hotel Manager',
             'email' => 'manager@harborlight.test',

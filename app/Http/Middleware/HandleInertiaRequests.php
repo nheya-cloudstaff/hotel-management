@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Module;
+use App\Models\Property;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -39,6 +40,7 @@ class HandleInertiaRequests extends Middleware
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
         $user = $request->user();
+        $property = Property::current();
 
         return [
             ...parent::share($request),
@@ -48,8 +50,9 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'property' => [
-                'name' => config('property.name'),
-                'location' => config('property.location'),
+                'name' => $property->name,
+                'location' => $property->location,
+                'business_date' => $property->business_date->format('l, F j, Y'),
             ],
             'navigation' => $user ? Module::navigationFor($user->role) : [],
         ];

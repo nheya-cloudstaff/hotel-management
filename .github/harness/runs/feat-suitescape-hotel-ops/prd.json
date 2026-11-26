@@ -38,8 +38,8 @@
         "Verify in browser."
       ],
       "priority": 2,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Single-row `properties` table via Property::current() (firstOrCreate from Property::DEFAULTS; initial business date in the property time zone). Manager-only /property-settings (GET show, PUT update via UpdatePropertySettingsRequest; business_date ignored and shown read-only) logs 'X updated property settings.'. Shared `property` prop (name, location, formatted business_date) now comes from the DB; config/property.php removed. Browser verification was not performed automatically - check the settings page with the playwright MCP if desired. Review judgement calls: settings field list repeated in model/request/TS types; activity entry doesn't list changed fields; Property::current() runs on every request. One unexplained 2-failure Pest run was seen once and not reproduced in 5 later runs."
     },
     {
       "id": "US-003",

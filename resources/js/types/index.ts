@@ -28,6 +28,7 @@ export interface ModuleNavGroup {
 export interface Property {
     name: string;
     location: string;
+    business_date: string;
 }
 
 export interface NavItem {
