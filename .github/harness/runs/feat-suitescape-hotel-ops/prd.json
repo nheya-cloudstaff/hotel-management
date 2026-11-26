@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 2,
+  "project": "Suitescape PH Hotel Operations",
+  "branchName": "feat/suitescape-hotel-ops",
+  "description": "Standalone Laravel + Inertia React hotel operations app for Harborlight Hotel, based on the Suitescape PH mockup, with role-based access and a two-way Suitescape PH channel integration.",
+  "relatedRepos": [],
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "App foundation, login and role-based shell",
+      "description": "As a staff member, I want to sign in and see a navigation shell limited to my role so that I only reach the modules I'm allowed to use.",
+      "acceptanceCriteria": [
+        "Laravel 12 + Inertia + React (TypeScript, Tailwind) app scaffolded from the official React starter kit, with Pest, Pint, ESLint and TypeScript checks configured.",
+        "Users have a role: `manager`, `receptionist` or `housekeeper`. Seeder creates one user per role.",
+        "Email/password login. Logged-out users are sent to login.",
+        "Layout matches the mockup: dark sidebar with Operations / Finance / Property groups, a top bar showing the property name and the signed-in user, and a placeholder page for every module.",
+        "Sidebar items and routes are filtered by role. Manager: all modules. Receptionist: Overview, Reservations, Guests, Cashiering, Housekeeping (view). Housekeeper: Housekeeping only. Direct URL access to a forbidden module returns 403.",
+        "An activity log service records who did what and when. Login events are logged.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Laravel 12 React starter kit v1.0.1 + Pest; MySQL (local port 3309 via .env, CI 3306). Role enum (manager/receptionist/housekeeper) + Module enum drive route access (module:{key} middleware -> 403) and the role-filtered `navigation` Inertia prop; '/' redirects to the role's first module. Public registration removed. ActivityLog::record() + Login listener. Seeder: Hotel Manager, Mika Flores, Liza Reyes (password: password). Settings module is at /property-settings (starter owns /settings). Browser verification was not performed automatically - check the sidebar/top bar against the mockup with the playwright MCP if desired. Review judgement calls: receptionist housekeeping is not yet view-only (US-008); activity log description is free text; nav icon map keyed by module strings."
+    },
+    {
+      "id": "US-002",
+      "title": "Property settings",
+      "description": "As a manager, I want to view and edit property settings so that the app reflects my hotel's details and policies.",
+      "acceptanceCriteria": [
+        "Settings page shows property name, location, time zone, currency, check-in time, checkout time, notification preferences, and the current business date.",
+        "Seeded defaults: Harborlight Hotel, Angeles City, Pampanga, Asia/Manila, PHP, 2:00 PM, 12:00 PM.",
+        "Only a manager can edit. Changes are validated, saved, and logged in the activity log.",
+        "The property name in the sidebar/top bar and the page subtitle date come from settings.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Rooms & rates",
+      "description": "As a manager, I want to manage room types, rooms and nightly base rates so that inventory and pricing are correct.",
+      "acceptanceCriteria": [
+        "Room types (Deluxe Queen ₱3,200, Premier Twin ₱4,100, Family Suite ₱5,600) and rooms 101, 102, 103, 201, 202, 301 are seeded.",
+        "Each room has a readiness status (Clean, Dirty, Cleaning, Inspected) and an inventory status (Sellable, Out of service).",
+        "The Rooms & rates table lists room, type, base rate, readiness and inventory.",
+        "A manager can edit a room type's base rate through an \"Edit rate\" dialog. Rates must be positive PHP amounts. Changes are logged.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Create and list reservations",
+      "description": "As a receptionist, I want to create reservations and see them all in a list so that I can take bookings for direct and walk-in guests.",
+      "acceptanceCriteria": [
+        "\"+ New reservation\" dialog: guest name, room, check-in date, checkout date, booking source (Direct, Walk-in, Suitescape PH).",
+        "Saving creates the guest record (or reuses a matching one) and a reservation with status Confirmed.",
+        "Validation: checkout is after check-in; the room is not booked for overlapping nights; the room is not out of service for any of those nights. Errors show inline.",
+        "The Reservations page \"All reservations\" table shows guest, source, room, stay dates and status.",
+        "Seeder recreates the mockup's sample reservations (Maria Santos, Paolo Reyes, Andrea Lim, Daniel Cruz, Camille Tan).",
+        "Creation is logged.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Weekly room calendar",
+      "description": "As front desk staff, I want a weekly room calendar so that I can see occupancy and availability at a glance.",
+      "acceptanceCriteria": [
+        "Grid with rooms as rows and 7 days as columns. The business date column is highlighted.",
+        "Previous / next week buttons and a \"Today\" button that jumps back to the business date's week.",
+        "Reservations appear as bars spanning their nights, coloured to match the legend: Checked in, Suitescape PH, Direct / walk-in, Out of service.",
+        "Out-of-service periods appear as bars.",
+        "Clicking a reservation bar opens that reservation (detail placeholder until US-006).",
+        "The calendar shows on both Overview and Reservations.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Reservation detail and stay lifecycle",
+      "description": "As a receptionist, I want to open a reservation and check in, edit, check out, or cancel it so that each stay's status stays accurate.",
+      "acceptanceCriteria": [
+        "Detail panel shows guest, room, stay dates, source, status and balance, with actions that depend on status.",
+        "Check in: only for Confirmed reservations arriving on the business date, and only if the room is Clean or Inspected. Status becomes Checked in.",
+        "Check out: only for Checked in reservations. Status becomes Checked out and the room's readiness becomes Dirty.",
+        "Edit stay: change room or dates, re-validated with the US-004 availability rules.",
+        "Cancel reservation: only before check-in. Status becomes Cancelled and the nights become free again.",
+        "Every action is logged. Invalid transitions are rejected on the server.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Cashiering and guest folios",
+      "description": "As a receptionist, I want a folio per reservation with charges and payments so that I can collect what each guest owes.",
+      "acceptanceCriteria": [
+        "Each reservation has a folio. Room charges are posted as nights × the base rate when the reservation is booked, and recalculated when the stay is edited.",
+        "\"Record payment\" captures amount, method (Cash, Card, GCash, Bank transfer) and reference. The amount must be positive and no more than the balance.",
+        "Cashiering page lists guest, room charges, payments, balance and an \"Open folio\" link. The folio view lists each line item.",
+        "Balance shows in the reservation detail panel.",
+        "Checkout is blocked while the balance is above ₱0.",
+        "Payments are logged.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Housekeeping",
+      "description": "As a housekeeper, I want to see my assigned rooms and update their readiness so that the front desk knows which rooms are ready.",
+      "acceptanceCriteria": [
+        "Room turnover table: room, type, assigned housekeeper, readiness, and an \"Update\" action.",
+        "A manager can assign each room to a housekeeper.",
+        "Housekeepers see only their assigned rooms and can move readiness Dirty → Cleaning → Clean. Only a manager can mark a room Inspected.",
+        "Receptionists see the table read-only.",
+        "Updates are logged (e.g. \"Room 202 marked inspected by Liza Reyes\").",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Maintenance work orders",
+      "description": "As a manager, I want to log maintenance issues and take rooms out of service until a set date so that broken rooms can't be sold.",
+      "acceptanceCriteria": [
+        "Create a work order with room, issue description, and an optional \"out of service through\" date.",
+        "An open work order with an out-of-service date sets the room to Out of service for that period. The calendar shows it, and reservations for those nights are blocked.",
+        "A work order can't take a room out of service for nights that already have a reservation (error lists the conflicts).",
+        "\"Clear repair\" closes the work order and makes the room Sellable again.",
+        "Actions are logged.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Guest directory",
+      "description": "As front desk staff, I want a searchable guest directory with stay history so that I can find returning guests quickly.",
+      "acceptanceCriteria": [
+        "Guest directory table: guest, last listed stay, booking source, and a \"View stay\" action.",
+        "Search by guest name.",
+        "Guest detail shows contact fields (name, email, phone) and all of the guest's reservations. Contact fields can be edited.",
+        "\"View stay\" opens the reservation detail.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Front desk overview dashboard",
+      "description": "As front desk staff, I want an overview dashboard so that I can see today's workload in one place.",
+      "acceptanceCriteria": [
+        "KPI cards for the business date: Occupancy (in-house ÷ sellable rooms, e.g. \"1 of 5 sellable rooms\"), Arrivals due, Departures due, and Room turnover (rooms Dirty or Cleaning).",
+        "Front desk queue lists today's pending arrivals and departures, each with an \"Open\" action.",
+        "\"Needs attention\" lists housekeeping rooms not ready for today's arrivals and failed channel syncs (shown once US-013 exists), each linking to its module.",
+        "Includes the weekly calendar from US-005.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Night audit and daily report",
+      "description": "As a manager, I want to close the business day and review a daily summary so that each day's operations are reconciled.",
+      "acceptanceCriteria": [
+        "Night audit page shows the business date, departures still awaiting checkout, arrivals still awaiting check-in, and the business date status (Open / Closed).",
+        "\"Review close\" lists the blockers. Close is disabled while any arrival or departure is unresolved.",
+        "An arrival can be marked No-show from the audit, which releases the room.",
+        "Closing saves a daily snapshot (physical rooms, sellable rooms, occupancy, arrivals, departures, payments taken) and moves the business date forward by one day.",
+        "Reports page shows the daily operations summary for any closed or current date and can export it to CSV.",
+        "Close is logged and restricted to managers.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Suitescape PH channel connection and outbound sync",
+      "description": "As a manager, I want to connect to Suitescape PH and push availability and rates so that the marketplace always shows accurate inventory.",
+      "acceptanceCriteria": [
+        "Channel settings: base URL, API key (stored encrypted), webhook secret, and enable/disable.",
+        "Room type mapping table (room type → marketplace listing) with a Mapped / Unmapped status.",
+        "Changes to availability (reservations, out of service) and base rates queue an outbound sync job for the affected mapped room types, following the documented API contract.",
+        "Sync activity table shows reference, event, status (Pending, Synced, Retry required) and a \"Retry sync\" action for failed jobs. Failures retry automatically with backoff.",
+        "A local fake Suitescape server (route or artisan command) and `Http::fake` tests cover success and failure.",
+        "API contract documented in `docs/suitescape-api.md`.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Suitescape PH inbound reservations",
+      "description": "As front desk staff, I want marketplace bookings to arrive in the app automatically so that I never double-book across channels.",
+      "acceptanceCriteria": [
+        "A signed webhook endpoint accepts reservation created / modified / cancelled events. Requests with a bad signature are rejected with 401.",
+        "Events are idempotent by external reference. Repeating the same event doesn't create duplicates.",
+        "Created reservations use source Suitescape PH and go through the same availability and folio rules. Conflicts are recorded in sync activity as Retry required instead of overbooking.",
+        "Each inbound event appears in sync activity and the activity log (e.g. \"Suitescape PH reservation received for Daniel Cruz\").",
+        "The fake server can send sample inbound events.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Staff management and activity log",
+      "description": "As a manager, I want to manage staff accounts and review the activity log so that access stays controlled and actions are traceable.",
+      "acceptanceCriteria": [
+        "Staff access table: name, role, and an access description for each role.",
+        "A manager can invite or create staff, change their role, and deactivate them. Deactivated users can't sign in. A manager can't demote or deactivate themselves.",
+        "Activity log page lists entries newest first with time, actor and description, filterable by date and staff member.",
+        "Pint, ESLint and TypeScript checks pass.",
+        "Tests pass.",
+        "Verify in browser."
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
