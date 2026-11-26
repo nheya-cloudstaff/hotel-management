@@ -6,6 +6,8 @@
 - Property-wide settings and the business date come from `Property::current()`; build new modules by adding them to `$builtModules` in routes/web.php and registering real routes with the same `module:<key>` middleware.
 - Money is integer centavos; show it in the UI with Intl `en-PH` PHP (0-2 decimals) and in logs as `'₱'.number_format($c / 100, 2)`. Extract a shared helper once a second caller appears.
 - Tests run with `withoutVite()` (tests/TestCase.php), so they don't depend on `npm run build`.
+- Room availability: use `Reservation::overlapping($roomId, $checkIn, $checkOut)` (nights are [check_in, check_out); cancelled/no-show excluded) and reject out-of-service rooms; validation lives in the FormRequest `after()` hook with errors on `room_id`.
+- Status badges use `StatusPill` + a `Record<Status, StatusStyle>` map (resources/js/components/status-pill.tsx).
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-26 - US-001
@@ -36,4 +38,14 @@
   - When a module gets a real page, the US-001 placeholder test must target a module that is still a placeholder.
   - Stale `public/build/manifest.json` made Inertia pages 500 in tests until `withoutVite()` was added.
   - The starter's shadcn Dialog/Select components (resources/js/components/ui) work well for modal forms with `useForm`.
+---
+
+## 2026-11-26 - US-004
+- Implemented reservations: Guest/Reservation models, BookingSource/ReservationStatus enums, migrations, factories, ReservationSeeder (mockup bookings relative to business date), /reservations list + New reservation dialog, availability validation, guest reuse, activity log; extracted StatusPill.
+- Files changed: app/Enums/{BookingSource,ReservationStatus}.php, app/Models/{Guest,Reservation}.php, guests/reservations migrations, database/factories/{Guest,Reservation}Factory.php, database/seeders/{ReservationSeeder,DatabaseSeeder}.php, app/Http/Requests/StoreReservationRequest.php, app/Http/Controllers/ReservationController.php, routes/web.php, resources/js/pages/{reservations,rooms-rates}.tsx, resources/js/components/status-pill.tsx, tests/Feature/ReservationsTest.php.
+- Tests written: 21 tests across 1 file (ReservationsTest), hand-written.
+- **Learnings for future iterations:**
+  - `$request->string()` returns a Stringable that enum casts reject; pass `$request->validated()` values to models.
+  - The prettier organize-imports plugin drops imports that are unused at format time; add the import and its usage before running prettier.
+  - Format ISO dates client-side with `Intl.DateTimeFormat(..., { timeZone: 'UTC' })` on `${iso}T00:00:00Z` to avoid day shifts.
 ---

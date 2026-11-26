@@ -1,11 +1,11 @@
 import InputError from '@/components/input-error';
+import { StatusPill, type StatusStyle } from '@/components/status-pill';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
-import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
@@ -30,21 +30,17 @@ interface RoomTypeOption {
     base_rate: number;
 }
 
-const readinessStyles: Record<Readiness, { label: string; className: string }> = {
+const readinessStyles: Record<Readiness, StatusStyle> = {
     clean: { label: 'Clean', className: 'bg-emerald-50 text-emerald-700' },
     dirty: { label: 'Dirty', className: 'bg-rose-50 text-rose-700' },
     cleaning: { label: 'Cleaning', className: 'bg-amber-50 text-amber-700' },
     inspected: { label: 'Inspected', className: 'bg-blue-50 text-blue-700' },
 };
 
-const inventoryStyles: Record<InventoryStatus, { label: string; className: string }> = {
+const inventoryStyles: Record<InventoryStatus, StatusStyle> = {
     sellable: { label: 'Sellable', className: 'bg-emerald-50 text-emerald-700' },
     out_of_service: { label: 'Out of service', className: 'bg-slate-100 text-slate-600' },
 };
-
-function StatusPill({ label, className }: { label: string; className: string }) {
-    return <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', className)}>{label}</span>;
-}
 
 function EditRateDialog({ roomTypes }: { roomTypes: RoomTypeOption[] }) {
     const [open, setOpen] = useState(false);

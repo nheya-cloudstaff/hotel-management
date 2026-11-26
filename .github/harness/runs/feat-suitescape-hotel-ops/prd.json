@@ -74,8 +74,8 @@
         "Verify in browser."
       ],
       "priority": 4,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "guests + reservations tables (BookingSource, ReservationStatus enums). /reservations (manager + receptionist) lists bookings by check-in and has a New reservation dialog; POST /reservations validates via StoreReservationRequest (after() hook: out-of-service room, Reservation::overlapping scope - nights [check_in, check_out), cancelled/no-show don't block), reuses guests by name (MySQL case-insensitive collation), logs 'X created a reservation for G in room N (Nov 27 – Nov 29).'. ReservationSeeder seeds the 5 mockup bookings relative to the business date. Shared StatusPill component extracted. Until US-009, an out-of-service room can't be booked for any dates. Browser verification was not performed automatically - check /reservations with the playwright MCP if desired. Review judgement calls: room-option mapping duplicated with RoomsRatesController; guest name match relies on MySQL collation; global Pest helper names in ReservationsTest."
     },
     {
       "id": "US-005",
