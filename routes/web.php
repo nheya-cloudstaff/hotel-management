@@ -3,6 +3,7 @@
 use App\Enums\Module;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ModulePlaceholderController;
+use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PropertySettingsController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\RoomsRatesController;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
+
+    Route::get('overview', OverviewController::class)->middleware('module:overview')->name('overview');
 
     Route::middleware('module:property-settings')->group(function () {
         Route::get('property-settings', [PropertySettingsController::class, 'show'])->name('property-settings');
@@ -26,7 +29,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
     });
 
-    $builtModules = [Module::PropertySettings, Module::RoomsRates, Module::Reservations];
+    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations];
 
     foreach (Module::cases() as $module) {
         if (in_array($module, $builtModules, true)) {

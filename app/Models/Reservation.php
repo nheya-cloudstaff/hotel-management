@@ -41,8 +41,17 @@ class Reservation extends Model
      */
     public function scopeOverlapping(Builder $query, int $roomId, string $checkIn, string $checkOut): void
     {
-        $query->where('room_id', $roomId)
-            ->whereNotIn('status', ReservationStatus::releasingRoom())
+        $query->where('room_id', $roomId)->holdingNights($checkIn, $checkOut);
+    }
+
+    /**
+     * Active reservations (any room) that hold any night from $checkIn up to (not including) $checkOut.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeHoldingNights(Builder $query, string $checkIn, string $checkOut): void
+    {
+        $query->whereNotIn('status', ReservationStatus::releasingRoom())
             ->where('check_in', '<', $checkOut)
             ->where('check_out', '>', $checkIn);
     }

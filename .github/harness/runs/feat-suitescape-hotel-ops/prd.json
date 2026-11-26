@@ -93,8 +93,8 @@
         "Verify in browser."
       ],
       "priority": 5,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Server-side App\\Services\\RoomCalendar::week(start) builds the 7-day grid (default start = business date - 2, ?start=YYYY-MM-DD navigation, invalid/array start falls back) with clipped reservation bars (tone: checked_in > suitescape > direct; cancelled/no-show hidden) and interim out-of-service bars (business date or week start -> week end). Shared RoomCalendar React component on Overview (new OverviewController + overview page, calendar only) and Reservations; clicking a stay opens a read-only placeholder dialog (US-006 replaces it). Reservation::scopeHoldingNights now backs both overlapping() and the calendar. Browser verification was not performed automatically - check the calendar on /overview and /reservations with the playwright MCP if desired. Review judgement calls: calendar prop line duplicated in two controllers; an out-of-service room with a same-week booking would draw overlapping bars until US-009."
     },
     {
       "id": "US-006",

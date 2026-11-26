@@ -1,17 +1,16 @@
 import InputError from '@/components/input-error';
-import { StatusPill, type StatusStyle } from '@/components/status-pill';
+import { RoomCalendar, type CalendarData } from '@/components/room-calendar';
+import { StatusPill } from '@/components/status-pill';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatDay, sourceLabels, statusStyles, type BookingSource, type ReservationStatus } from '@/lib/reservations';
 import { type SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
-
-type BookingSource = 'direct' | 'walk_in' | 'suitescape';
-type ReservationStatus = 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
 
 interface ReservationRow {
     id: number;
@@ -27,26 +26,6 @@ interface RoomOption {
     id: number;
     number: string;
     room_type: string;
-}
-
-const sourceLabels: Record<BookingSource, string> = {
-    direct: 'Direct',
-    walk_in: 'Walk-in',
-    suitescape: 'Suitescape PH',
-};
-
-const statusStyles: Record<ReservationStatus, StatusStyle> = {
-    confirmed: { label: 'Confirmed', className: 'bg-amber-50 text-amber-700' },
-    checked_in: { label: 'Checked in', className: 'bg-emerald-50 text-emerald-700' },
-    checked_out: { label: 'Checked out', className: 'bg-slate-100 text-slate-600' },
-    cancelled: { label: 'Cancelled', className: 'bg-rose-50 text-rose-700' },
-    no_show: { label: 'No-show', className: 'bg-rose-50 text-rose-700' },
-};
-
-const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-
-function formatDay(isoDate: string): string {
-    return shortDate.format(new Date(`${isoDate}T00:00:00Z`));
 }
 
 function NewReservationDialog({ rooms }: { rooms: RoomOption[] }) {
@@ -155,7 +134,15 @@ function NewReservationDialog({ rooms }: { rooms: RoomOption[] }) {
     );
 }
 
-export default function Reservations({ reservations, rooms }: { reservations: ReservationRow[]; rooms: RoomOption[] }) {
+export default function Reservations({
+    calendar,
+    reservations,
+    rooms,
+}: {
+    calendar: CalendarData;
+    reservations: ReservationRow[];
+    rooms: RoomOption[];
+}) {
     const { property } = usePage<SharedData>().props;
 
     return (
@@ -171,6 +158,8 @@ export default function Reservations({ reservations, rooms }: { reservations: Re
                     </div>
                     <NewReservationDialog rooms={rooms} />
                 </div>
+
+                <RoomCalendar calendar={calendar} />
 
                 <div className="bg-card rounded-xl border">
                     <h2 className="border-b p-5 text-lg font-semibold">All reservations</h2>

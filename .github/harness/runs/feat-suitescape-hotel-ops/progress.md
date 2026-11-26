@@ -6,8 +6,10 @@
 - Property-wide settings and the business date come from `Property::current()`; build new modules by adding them to `$builtModules` in routes/web.php and registering real routes with the same `module:<key>` middleware.
 - Money is integer centavos; show it in the UI with Intl `en-PH` PHP (0-2 decimals) and in logs as `'₱'.number_format($c / 100, 2)`. Extract a shared helper once a second caller appears.
 - Tests run with `withoutVite()` (tests/TestCase.php), so they don't depend on `npm run build`.
-- Room availability: use `Reservation::overlapping($roomId, $checkIn, $checkOut)` (nights are [check_in, check_out); cancelled/no-show excluded) and reject out-of-service rooms; validation lives in the FormRequest `after()` hook with errors on `room_id`.
+- Room availability: use `Reservation::overlapping($roomId, $checkIn, $checkOut)` (or `holdingNights($in, $out)` across all rooms) (nights are [check_in, check_out); cancelled/no-show excluded) and reject out-of-service rooms; validation lives in the FormRequest `after()` hook with errors on `room_id`.
 - Status badges use `StatusPill` + a `Record<Status, StatusStyle>` map (resources/js/components/status-pill.tsx).
+- The weekly calendar comes from `App\Services\RoomCalendar::week($request->query('start'))` and renders with `<RoomCalendar calendar={...} />`; shared reservation labels/styles/date formatters live in resources/js/lib/reservations.ts.
+- Treat query-string input as untrusted (it can be an array); guard types before parsing.
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-26 - US-001
@@ -48,4 +50,14 @@
   - `$request->string()` returns a Stringable that enum casts reject; pass `$request->validated()` values to models.
   - The prettier organize-imports plugin drops imports that are unused at format time; add the import and its usage before running prettier.
   - Format ISO dates client-side with `Intl.DateTimeFormat(..., { timeZone: 'UTC' })` on `${iso}T00:00:00Z` to avoid day shifts.
+---
+
+## 2026-11-26 - US-005
+- Implemented the weekly room calendar: RoomCalendar service, OverviewController + overview page, calendar on Reservations, week navigation, clipped/coloured stay bars, interim out-of-service bars, legend, read-only stay dialog; shared lib/reservations.ts; Reservation::scopeHoldingNights.
+- Files changed: app/Services/RoomCalendar.php, app/Http/Controllers/{Overview,Reservation}Controller.php, app/Models/Reservation.php, routes/web.php, resources/js/components/room-calendar.tsx, resources/js/lib/reservations.ts, resources/js/pages/{overview,reservations}.tsx, tests/Feature/RoomCalendarTest.php.
+- Tests written: 10 tests across 1 file (RoomCalendarTest), hand-written.
+- **Learnings for future iterations:**
+  - Calendar bars are positioned with CSS grid (`gridColumn: start+2 / span n`) on a single grid row shared with background day cells.
+  - Carbon 3 `diffInDays($date, false)` returns a signed float; cast to int for day indexes.
+  - US-011 should add KPIs/queues to resources/js/pages/overview.tsx around the existing calendar.
 ---

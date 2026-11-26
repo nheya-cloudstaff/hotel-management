@@ -8,16 +8,19 @@ use App\Models\ActivityLog;
 use App\Models\Guest;
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Services\RoomCalendar;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ReservationController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request, RoomCalendar $calendar): Response
     {
         return Inertia::render('reservations', [
+            'calendar' => $calendar->week($request->query('start')),
             'reservations' => Reservation::with(['guest', 'room'])->orderBy('check_in')->orderBy('id')->get()
                 ->map(fn (Reservation $reservation) => [
                     'id' => $reservation->id,
