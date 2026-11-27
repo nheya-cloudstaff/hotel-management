@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Enums\InventoryStatus;
+use App\Enums\Role;
 use App\Enums\RoomReadiness;
 use App\Models\RoomType;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class RoomSeeder extends Seeder
@@ -26,6 +28,8 @@ class RoomSeeder extends Seeder
             ]],
         ];
 
+        $housekeeper = User::where('role', Role::Housekeeper)->orderBy('id')->first();
+
         foreach ($types as $name => [$rate, $rooms]) {
             $type = RoomType::create(['name' => $name, 'base_rate' => $rate]);
 
@@ -34,6 +38,7 @@ class RoomSeeder extends Seeder
                     'number' => $number,
                     'readiness' => $readiness,
                     'inventory_status' => $inventory,
+                    'housekeeper_id' => $housekeeper?->id,
                 ]);
             }
         }

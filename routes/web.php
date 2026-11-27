@@ -3,6 +3,7 @@
 use App\Enums\Module;
 use App\Http\Controllers\CashieringController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PropertySettingsController;
@@ -42,7 +43,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('cashiering/{reservation}/payments', [CashieringController::class, 'storePayment'])->name('cashiering.payments.store');
     });
 
-    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering];
+    Route::middleware('module:housekeeping')->group(function () {
+        Route::get('housekeeping', [HousekeepingController::class, 'index'])->name('housekeeping');
+        Route::put('rooms/{room}/readiness', [HousekeepingController::class, 'updateReadiness'])->name('rooms.readiness.update');
+        Route::put('rooms/{room}/housekeeper', [HousekeepingController::class, 'assign'])->name('rooms.housekeeper.update');
+    });
+
+    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering, Module::Housekeeping];
 
     foreach (Module::cases() as $module) {
         if (in_array($module, $builtModules, true)) {

@@ -85,3 +85,13 @@
   - Seeder tests that run `$this->seed()` must not pre-create rooms with seeded numbers (unique `rooms.number`).
   - US-014 inbound Suitescape bookings must call `postRoomCharge()` like `ReservationController::store`.
 ---
+
+## 2026-11-27 - US-008
+- Implemented housekeeping: rooms.housekeeper_id, /housekeeping turnover table, manager room assignment, role-based readiness changes (Room::readinessTargetsFor) re-checked under a row lock, activity log entries, seeder assigns all rooms to Liza Reyes; readinessStyles moved to resources/js/lib/rooms.ts.
+- Files changed: app/Models/Room.php, app/Http/Controllers/HousekeepingController.php, app/Http/Requests/{UpdateRoomReadiness,AssignHousekeeper}Request.php, housekeeper_id migration, database/seeders/{Database,Room}Seeder.php, routes/web.php, resources/js/lib/rooms.ts, resources/js/pages/{housekeeping,rooms-rates}.tsx, tests/Feature/HousekeepingTest.php.
+- Tests written: 20 tests across 1 file (HousekeepingTest), hand-written.
+- **Learnings for future iterations:**
+  - DatabaseSeeder now creates users first, then calls RoomSeeder/ReservationSeeder (rooms reference the housekeeper).
+  - Seeder tests that call `$this->seed()` must clear pre-created rooms, room types and users with seeded unique values.
+  - US-011 "Needs attention" can use `Room::isReadyForArrival()` for rooms not ready for today's arrivals.
+---

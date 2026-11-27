@@ -12,7 +12,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         Property::current();
-        $this->call([RoomSeeder::class, ReservationSeeder::class]);
 
         User::factory()->create([
             'name' => 'Hotel Manager',
@@ -31,5 +30,8 @@ class DatabaseSeeder extends Seeder
             'email' => 'housekeeping@harborlight.test',
             'role' => Role::Housekeeper,
         ]);
+
+        // Rooms come after users so they can be assigned to the housekeeper.
+        $this->call([RoomSeeder::class, ReservationSeeder::class]);
     }
 }

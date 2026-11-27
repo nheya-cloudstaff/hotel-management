@@ -7,11 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { formatPeso } from '@/lib/money';
+import { readinessStyles, type Readiness } from '@/lib/rooms';
 import { type SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 
-type Readiness = 'clean' | 'dirty' | 'cleaning' | 'inspected';
 type InventoryStatus = 'sellable' | 'out_of_service';
 
 interface RoomRow {
@@ -28,13 +28,6 @@ interface RoomTypeOption {
     name: string;
     base_rate: number;
 }
-
-const readinessStyles: Record<Readiness, StatusStyle> = {
-    clean: { label: 'Clean', className: 'bg-emerald-50 text-emerald-700' },
-    dirty: { label: 'Dirty', className: 'bg-rose-50 text-rose-700' },
-    cleaning: { label: 'Cleaning', className: 'bg-amber-50 text-amber-700' },
-    inspected: { label: 'Inspected', className: 'bg-blue-50 text-blue-700' },
-};
 
 const inventoryStyles: Record<InventoryStatus, StatusStyle> = {
     sellable: { label: 'Sellable', className: 'bg-emerald-50 text-emerald-700' },
