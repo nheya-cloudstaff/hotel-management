@@ -27,7 +27,7 @@ beforeEach(function () {
  */
 function folioStay(array $attributes = []): Reservation
 {
-    $reservation = Reservation::factory()->for(test()->room)->for(Guest::factory()->create(['name' => 'Juan Cruz']))->create([
+    $reservation = Reservation::factory()->for(test()->room)->for(Guest::firstOrCreate(['name' => 'Juan Cruz']))->create([
         'check_in' => '2026-11-26', 'check_out' => '2026-11-29', ...$attributes,
     ]);
     $reservation->postRoomCharge();

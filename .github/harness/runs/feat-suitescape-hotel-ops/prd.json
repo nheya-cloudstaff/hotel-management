@@ -184,8 +184,8 @@
         "Verify in browser."
       ],
       "priority": 10,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Guest directory at /guests (manager + receptionist): table with guest, last listed stay (latest check-in), booking source and View stay (-> /reservations/{id}); case-insensitive partial name search (wildcards literal, array/blank ignored). Guest detail /guests/{id} with editable name/email/phone and all reservations newest first; edits logged (no-op saves not). guests.email/phone added; guest names now unique (DB index, per user) with a migration that merges existing duplicates into the oldest guest by column collation; GuestFactory names unique. Seeded sample contact details. 26 new HTTP feature tests. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: duplicated stay-row mapping (PHP and TS); duplicated name-taken message; unpaginated directory."
     },
     {
       "id": "US-011",

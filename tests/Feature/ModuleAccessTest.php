@@ -60,10 +60,10 @@ test('module routes allow or forbid each role', function (string $role, string $
 
 test('module page renders its title', function () {
     $this->actingAs(User::factory()->create(['role' => Role::Manager]))
-        ->get('/guests')
+        ->get('/reports')
         ->assertInertia(fn (Assert $page) => $page
             ->component('module-placeholder')
-            ->where('title', 'Guests'));
+            ->where('title', 'Reports'));
 });
 
 test('manager navigation lists every module in its group', function () {

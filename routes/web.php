@@ -2,6 +2,7 @@
 
 use App\Enums\Module;
 use App\Http\Controllers\CashieringController;
+use App\Http\Controllers\GuestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
@@ -56,7 +57,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('work-orders/{workOrder}/clear', [MaintenanceController::class, 'clear'])->name('work-orders.clear');
     });
 
-    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering, Module::Housekeeping, Module::Maintenance];
+    Route::middleware('module:guests')->group(function () {
+        Route::get('guests', [GuestController::class, 'index'])->name('guests');
+        Route::get('guests/{guest}', [GuestController::class, 'show'])->name('guests.show');
+        Route::put('guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
+    });
+
+    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering, Module::Housekeeping, Module::Maintenance, Module::Guests];
 
     foreach (Module::cases() as $module) {
         if (in_array($module, $builtModules, true)) {

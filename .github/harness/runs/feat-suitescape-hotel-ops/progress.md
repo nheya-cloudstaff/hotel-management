@@ -10,6 +10,7 @@
 - Room availability: use `Reservation::overlapping($roomId, $checkIn, $checkOut)` (or `holdingNights($in, $out)` across all rooms) (nights are [check_in, check_out); cancelled/no-show excluded) and reject out-of-service rooms; validation lives in the FormRequest `after()` hook with errors on `room_id`.
 - Status badges use `StatusPill` + a `Record<Status, StatusStyle>` map (resources/js/components/status-pill.tsx).
 - The weekly calendar comes from `App\Services\RoomCalendar::week($request->query('start'))` and renders with `<RoomCalendar calendar={...} />`; shared reservation labels/styles/date formatters live in resources/js/lib/reservations.ts.
+- Guest names are unique (DB index); find-or-create guests with `Guest::firstOrCreate(['name' => ...])` and escape LIKE terms (see `Guest::scopeNameContains`).
 - Treat query-string input as untrusted (it can be an array); guard types before parsing.
 - Reservation lifecycle rules live on the model (`allowedActions()`, `checkInBlocker()`); writes that change a stay or a room's nights run in `DB::transaction(..., ReservationGuard::ATTEMPTS)` and re-check via `ReservationGuard::lockFor()` / `lockRoom()` (reservation lock before room).
 - Shared money formatters: `formatPeso(centavos)` in resources/js/lib/money.ts and `App\Support\Money::peso($centavos)` for logs/messages.
@@ -105,4 +106,15 @@
   - The ModuleAccessTest placeholder check now targets /guests; move it again when Guests (US-010) gets a real page.
   - US-012 night audit should call `Room::syncInventoryStatus()` for every room after advancing the business date.
   - US-013 outbound sync should treat work-order create/clear as availability changes.
+---
+
+## 2026-11-27 - US-010
+- Implemented the guest directory: /guests list with last listed stay, booking source, View stay and name search; /guests/{id} detail with editable contact fields and full reservation history; guest email/phone columns; unique guest names with a duplicate-merging migration; seeded contact details.
+- Files changed: app/Models/Guest.php, app/Http/Controllers/GuestController.php, app/Http/Requests/UpdateGuestRequest.php, 2 guest migrations, database/factories/GuestFactory.php, database/seeders/ReservationSeeder.php, routes/web.php, resources/js/pages/{guests,guest}.tsx, tests/Feature/{GuestDirectory,GuestNameMigration,Cashiering,ModuleAccess}Test.php.
+- Tests written: 26 tests across 2 files (GuestDirectoryTest, GuestNameMigrationTest), hand-written.
+- **Learnings for future iterations:**
+  - MySQL here uses utf8mb4_unicode_ci (case- and accent-insensitive); data migrations that dedupe must group by the column itself, not LOWER().
+  - On MySQL, add a replacement index before dropping the old one so a failed migration can be re-run.
+  - The ModuleAccessTest placeholder check now targets /reports; move it when Reports (US-012) gets a real page.
+  - Tests that create the same guest name twice must use `Guest::firstOrCreate`.
 ---
