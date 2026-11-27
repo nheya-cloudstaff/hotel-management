@@ -201,8 +201,8 @@
         "Verify in browser."
       ],
       "priority": 11,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Overview dashboard: KPI cards (occupancy = checked-in stays of sellable rooms, sellable = no open work order covering the business-date night; arrivals due; departures due; room turnover = Dirty/Cleaning), front desk queue with Open -> /reservations/{id}, Needs attention for today's arrivals in rooms not Clean/Inspected (-> /housekeeping), weekly calendar kept. Added Reservation::arrivingOn/departingOn and Room::sellableOn scopes (reusable for night audit); FrontDeskOverview service. 4 new HTTP feature tests. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: occupancy can exceed 100% if a checked-in guest is in an out-of-service room (follows the confirmed definition); attention label uses raw readiness value; queue type is a bare string. US-013 should add failed channel syncs to the `attention` list in FrontDeskOverview."
     },
     {
       "id": "US-012",

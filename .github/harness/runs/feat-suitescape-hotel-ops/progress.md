@@ -118,3 +118,12 @@
   - The ModuleAccessTest placeholder check now targets /reports; move it when Reports (US-012) gets a real page.
   - Tests that create the same guest name twice must use `Guest::firstOrCreate`.
 ---
+
+## 2026-11-27 - US-011
+- Implemented the front desk overview dashboard: KPI cards, front desk queue, Needs attention, existing weekly calendar; FrontDeskOverview service; Reservation::arrivingOn/departingOn and Room::sellableOn scopes.
+- Files changed: app/Services/FrontDeskOverview.php, app/Http/Controllers/OverviewController.php, app/Models/{Reservation,Room}.php, resources/js/pages/overview.tsx, tests/Feature/OverviewTest.php.
+- Tests written: 4 tests across 1 file (OverviewTest), hand-written.
+- **Learnings for future iterations:**
+  - US-012 night audit can use `Reservation::arrivingOn($date)` / `departingOn($date)` for pending arrivals/departures and `Room::sellableOn($date)`.
+  - US-013 should append failed syncs to `attention` in `App\Services\FrontDeskOverview` ({label, href}).
+---

@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Enums\RoomReadiness;
 use Carbon\CarbonInterface;
 use Database\Factories\RoomFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -61,10 +62,22 @@ class Room extends Model
      */
     public function syncInventoryStatus(CarbonInterface $businessDate): void
     {
-        $night = $businessDate->toDateString();
-        $blocked = $this->workOrders()->blockingNights($night, $businessDate->copy()->addDay()->toDateString())->exists();
+        $blocked = ! self::whereKey($this->id)->sellableOn($businessDate)->exists();
 
         $this->update(['inventory_status' => $blocked ? InventoryStatus::OutOfService : InventoryStatus::Sellable]);
+    }
+
+    /**
+     * Rooms with no open work order taking them out of service for the night of $date.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSellableOn(Builder $query, CarbonInterface $date): void
+    {
+        $query->whereDoesntHave('workOrders', fn (Builder $orders) => $orders->blockingNights(
+            $date->toDateString(),
+            $date->copy()->addDay()->toDateString(),
+        ));
     }
 
     public function isReadyForArrival(): bool

@@ -81,6 +81,26 @@ class Reservation extends Model
     }
 
     /**
+     * Confirmed stays still waiting to check in on the date.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeArrivingOn(Builder $query, CarbonInterface $date): void
+    {
+        $query->where('status', ReservationStatus::Confirmed)->whereDate('check_in', $date);
+    }
+
+    /**
+     * Checked-in stays still waiting to check out on the date.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeDepartingOn(Builder $query, CarbonInterface $date): void
+    {
+        $query->where('status', ReservationStatus::CheckedIn)->whereDate('check_out', $date);
+    }
+
+    /**
      * The lifecycle actions the stay allows on the given business date.
      *
      * @return list<ReservationAction>
