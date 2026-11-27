@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\DailyReport;
 use App\Models\Property;
 use App\Services\DailySummary;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,7 +46,7 @@ class ReportController extends Controller
             ['Occupancy', "{$occupancy}%"],
             ['Arrivals', $report['arrivals']],
             ['Departures', $report['departures']],
-            ['Payments taken', number_format($report['payments_taken'] / 100, 2, '.', '')],
+            ['Payments taken', Money::decimal($report['payments_taken'])],
         ];
 
         return response()->streamDownload(function () use ($rows) {

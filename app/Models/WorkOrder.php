@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Observers\WorkOrderObserver;
 use Database\Factories\WorkOrderFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[ObservedBy(WorkOrderObserver::class)]
 class WorkOrder extends Model
 {
     /** @use HasFactory<WorkOrderFactory> */

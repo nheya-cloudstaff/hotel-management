@@ -32,6 +32,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Rooms come after users so they can be assigned to the housekeeper.
-        $this->call([RoomSeeder::class, WorkOrderSeeder::class, ReservationSeeder::class]);
+        $this->call([RoomSeeder::class, WorkOrderSeeder::class, ReservationSeeder::class, ChannelSeeder::class]);
     }
 }

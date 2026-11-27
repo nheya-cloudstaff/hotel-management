@@ -2,6 +2,7 @@
 
 use App\Enums\Module;
 use App\Http\Controllers\CashieringController;
+use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HousekeepingController;
@@ -76,9 +77,16 @@ Route::middleware(['auth'])->group(function () {
         Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
     });
 
+    Route::middleware('module:channel-manager')->group(function () {
+        Route::get('channel-manager', [ChannelManagerController::class, 'index'])->name('channel-manager');
+        Route::put('channel-manager/settings', [ChannelManagerController::class, 'updateSettings'])->name('channel-manager.settings');
+        Route::put('room-types/{roomType}/listing', [ChannelManagerController::class, 'updateListing'])->name('room-types.listing.update');
+        Route::post('sync-events/{syncEvent}/retry', [ChannelManagerController::class, 'retry'])->name('sync-events.retry');
+    });
+
     $builtModules = [
         Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering,
-        Module::Housekeeping, Module::Maintenance, Module::Guests, Module::NightAudit, Module::Reports,
+        Module::Housekeeping, Module::Maintenance, Module::Guests, Module::NightAudit, Module::Reports, Module::ChannelManager,
     ];
 
     foreach (Module::cases() as $module) {

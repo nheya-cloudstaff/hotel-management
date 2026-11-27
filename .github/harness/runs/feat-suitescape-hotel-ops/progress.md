@@ -17,6 +17,7 @@
 - Lifecycle rules: `Reservation::blocker($action, $businessDate)` returns the reason an action is blocked (status via `ReservationAction::requiredStatus()`, then action-specific checks); `allowedActions()`/`allows()` derive from it.
 - Folio: anything that creates or changes a stay's nights/room must call `$reservation->postRoomCharge()` (cancel calls `removeRoomCharge()`); read totals with `balance()` or the `withFolioTotals()` scope.
 - The night audit close locks the property row (FOR UPDATE) first; anything that must not straddle a close (e.g. payments) takes a shared lock on the property row before writing.
+- Channel sync: Reservation/WorkOrder/RoomType observers call `App\Services\Suitescape\ChannelSync` (queues `PushSyncEvent` after commit); tests fake HTTP with one `Http::fake` whose status is switched via `$this->suitescapeStatus` (later `Http::fake` calls don't override earlier stubs).
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-26 - US-001
@@ -137,4 +138,14 @@
   - `ReservationAction::frontDesk()` lists the actions shown in the reservation detail panel; audit-only actions (NoShow) stay out of it.
   - Count "since last close" with a monotonic id watermark (daily_reports.last_folio_entry_id), not timestamps.
   - The ModuleAccessTest placeholder check now targets /channel-manager; move it to /staff when US-013 builds the channel manager.
+---
+
+## 2026-11-27 - US-013
+- Implemented Suitescape PH channel connection and outbound sync: channel_settings (encrypted secrets), room_types.listing_id mapping, sync_events with PushSyncEvent job (backoff, job tokens, per-room-type lock), observers + night-audit trigger, channel manager page, fake server, docs/suitescape-api.md, failed syncs in Needs attention, ChannelSeeder.
+- Files changed: app/Enums/{SyncStatus,SyncEventType}.php, app/Models/{ChannelSetting,SyncEvent,Reservation,RoomType,WorkOrder}.php, app/Observers/*, app/Jobs/PushSyncEvent.php, app/Services/Suitescape/*, app/Services/FrontDeskOverview.php, app/Support/Money.php, app/Http/Controllers/{ChannelManager,Fake/FakeSuitescape,NightAudit,Overview,Report}Controller.php, app/Http/Requests/{UpdateChannelSettings,UpdateRoomTypeListing}Request.php, app/Providers/AppServiceProvider.php, bootstrap/app.php, config/services.php, routes/{web,fake-suitescape}.php, channel migration, database/seeders/{Channel,Database}Seeder.php, docs/suitescape-api.md, resources/js/pages/channel-manager.tsx, phpunit.xml, .env.example, tests/Feature/{ChannelManager,ModuleAccess}Test.php.
+- Tests written: 31 tests across 1 file (ChannelManagerTest), hand-written, using Http::fake.
+- **Learnings for future iterations:**
+  - Eloquent dirty-checking decrypts the old value of encrypted casts; clear undecryptable values first (`ChannelSetting::forgetUndecryptableSecrets()`).
+  - Use `withFakeQueueInteractions()` + `assertReleased($delay)` to test job backoff under the sync queue.
+  - The ModuleAccessTest placeholder check now targets /staff; US-015 builds Staff, so that test needs another approach (no placeholders remain).
 ---

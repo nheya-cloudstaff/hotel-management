@@ -28,6 +28,11 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    'suitescape' => [
+        // Serve the local stand-in API at /fake-suitescape (never registered in production).
+        'fake_server' => (bool) env('SUITESCAPE_FAKE_SERVER', false),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

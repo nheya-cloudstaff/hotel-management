@@ -13,6 +13,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Services\DailySummary;
 use App\Services\ReservationGuard;
+use App\Services\Suitescape\ChannelSync;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -37,9 +38,9 @@ class NightAuditController extends Controller
         ]);
     }
 
-    public function close(CloseBusinessDateRequest $request, DailySummary $summary): RedirectResponse
+    public function close(CloseBusinessDateRequest $request, DailySummary $summary, ChannelSync $channel): RedirectResponse
     {
-        $closedDate = DB::transaction(function () use ($request, $summary) {
+        $closedDate = DB::transaction(function () use ($request, $summary, $channel) {
             // The locking read comes first, so every read below sees data committed by any earlier close.
             $property = Property::query()->lockForUpdate()->firstOrFail();
             $businessDate = $property->business_date;
@@ -69,6 +70,7 @@ class NightAuditController extends Controller
             $nextDate = $businessDate->copy()->addDay();
             $property->update(['business_date' => $nextDate]);
             Room::syncAllInventoryStatuses($nextDate);
+            $channel->businessDateChanged();
 
             return $businessDate;
         }, ReservationGuard::ATTEMPTS);

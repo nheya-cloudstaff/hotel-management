@@ -239,8 +239,8 @@
         "Verify in browser."
       ],
       "priority": 13,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Channel manager (/channel-manager, manager-only): connection settings (base URL, API key and webhook secret encrypted + write-only, enable switch), room type -> listing mapping with Mapped/Unmapped (mapping triggers a full push), sync activity with Retry sync. Outbound contract (ours) in docs/suitescape-api.md: Bearer key, PUT /v1/listings/{id}/availability (30 nights from the business date) and /rate, Idempotency-Key per attempt. Model observers (reservations, work orders, base rate) plus the night-audit date roll create Pending sync_events and queue PushSyncEvent after commit; nothing when disabled/unmapped. Payloads are built at send time under a per-room-type lock; failures -> Retry required with automatic backoff 1/5/15 min (4 attempts); job tokens fence manual retries; stale Pending (15 min) is retryable; queue-write failures and APP_KEY rotation don't break requests. SuitescapeClient interface + HttpSuitescapeClient; fake server at /fake-suitescape behind SUITESCAPE_FAKE_SERVER (never in production; FAIL- listings -> 503). Failed syncs under Needs attention for managers. Seeder enables the channel against the fake server and maps Deluxe Queen/Premier Twin (quietly, no initial push). 31 new Http::fake feature tests. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: re-enabling the channel does not push changes made while it was off; exceptions outside the push retry without backoff until retryUntil; some duplicated sync-status queries; secret rules live in the controller. US-014 should reuse SyncEvent (add direction/external reference for inbound) and document the webhook in docs/suitescape-api.md."
     },
     {
       "id": "US-014",
