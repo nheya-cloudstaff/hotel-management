@@ -24,7 +24,15 @@ class SyncEvent extends Model
      */
     public const STALE_AFTER_MINUTES = 15;
 
+    public const OUTBOUND = 'outbound';
+
+    public const INBOUND = 'inbound';
+
     protected $fillable = [
+        'direction',
+        'external_event_id',
+        'external_reference',
+        'payload',
         'event',
         'room_type_id',
         'status',
@@ -38,6 +46,7 @@ class SyncEvent extends Model
     {
         return [
             'event' => SyncEventType::class,
+            'payload' => 'array',
             'status' => SyncStatus::class,
             'attempts' => 'integer',
             'synced_at' => 'datetime',
@@ -45,13 +54,21 @@ class SyncEvent extends Model
     }
 
     /**
-     * Stable reference shown in sync activity and sent in payloads, e.g. SYNC-000042 (Idempotency-Key adds the attempt).
+     * Reference shown in sync activity: Suitescape PH's reservation reference for inbound events, otherwise
+     * our own SYNC-000042 (sent in outbound payloads; the Idempotency-Key adds the attempt).
      *
      * @return Attribute<string, never>
      */
     protected function reference(): Attribute
     {
-        return Attribute::get(fn () => sprintf('SYNC-%06d', $this->id));
+        return Attribute::get(fn () => $this->direction === self::INBOUND && $this->external_reference
+            ? $this->external_reference
+            : sprintf('SYNC-%06d', $this->id));
+    }
+
+    public function isInbound(): bool
+    {
+        return $this->direction === self::INBOUND;
     }
 
     /**

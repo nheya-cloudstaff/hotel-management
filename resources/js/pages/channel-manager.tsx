@@ -28,6 +28,7 @@ interface RoomTypeMapping {
 interface SyncEventRow {
     id: number;
     reference: string;
+    direction: 'outbound' | 'inbound';
     event: string;
     room_type: string | null;
     status: SyncStatus;
@@ -219,7 +220,12 @@ export default function ChannelManager({
                                 {syncEvents.map((event) => (
                                     <tr key={event.id} className="border-b last:border-0">
                                         <td className="px-5 py-3 font-mono text-xs">{event.reference}</td>
-                                        <td className="px-5 py-3">{event.event}</td>
+                                        <td className="px-5 py-3">
+                                            {event.event}
+                                            <div className="text-muted-foreground text-xs">
+                                                {event.direction === 'inbound' ? 'From Suitescape PH' : 'To Suitescape PH'}
+                                            </div>
+                                        </td>
                                         <td className="px-5 py-3">{event.room_type ?? '—'}</td>
                                         <td className="px-5 py-3">
                                             <StatusPill {...syncStatusStyles[event.status]} />

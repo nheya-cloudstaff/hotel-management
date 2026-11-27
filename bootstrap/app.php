@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Webhooks\SuitescapeWebhookController;
 use App\Http\Middleware\EnsureModuleAccess;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -14,6 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
+            // Signed by Suitescape PH (no session or CSRF); see docs/suitescape-api.md.
+            Route::post('webhooks/suitescape', SuitescapeWebhookController::class)
+                ->middleware('throttle:120,1')
+                ->name('webhooks.suitescape');
+
             if (config('services.suitescape.fake_server') && ! app()->isProduction()) {
                 Route::prefix('fake-suitescape')->name('fake-suitescape.')->group(base_path('routes/fake-suitescape.php'));
             }

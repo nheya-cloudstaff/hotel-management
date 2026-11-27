@@ -1,8 +1,8 @@
-# Suitescape PH channel API (outbound)
+# Suitescape PH channel API
 
 This is the contract Harborlight Hotel Operations uses to push inventory to the Suitescape PH marketplace. Suitescape PH has not published an API yet, so we defined this one ourselves. The app talks to it through `App\Services\Suitescape\SuitescapeClient`, so a real client can replace `HttpSuitescapeClient` without other changes.
 
-Inbound reservation webhooks (Suitescape PH → hotel) are specified in US-014 and will be added to this document then.
+It covers both directions: pushes from the hotel to Suitescape PH ([outbound](#requests)) and reservation webhooks from Suitescape PH to the hotel ([inbound](#inbound-reservation-webhook)).
 
 ## Connection
 
@@ -109,3 +109,84 @@ Set `SUITESCAPE_FAKE_SERVER=true` to serve a stand-in API from the app itself, a
 - A listing ID starting with `FAIL-` returns `503`, so you can try out failures and **Retry sync**.
 
 The sample data (`php artisan migrate:fresh --seed`) sets the channel's base URL to the fake server and maps Deluxe Queen (`SSP-HARBOR-DQ`) and Premier Twin (`SSP-HARBOR-PT`). Family Suite stays unmapped. Map any room type to a `FAIL-…` listing to see a failure.
+
+
+## Inbound reservation webhook
+
+Suitescape PH sends marketplace bookings to the hotel:
+
+`POST {hotel APP_URL}/webhooks/suitescape`
+
+### Signature
+
+Every request must carry:
+
+```
+X-Suitescape-Signature: sha256=<hex HMAC-SHA256 of the raw request body, keyed with the webhook secret>
+```
+
+A missing or wrong signature gets `401`. While the channel is disabled, every request gets `503`, so Suitescape PH should retry later.
+
+### Body
+
+```json
+{
+  "event_id": "evt-6b1f0c2e",
+  "type": "reservation.created",
+  "reservation": {
+    "external_reference": "SSP-RES-1001",
+    "listing_id": "SSP-HARBOR-DQ",
+    "guest_name": "Daniel Cruz",
+    "check_in": "2026-11-27",
+    "check_out": "2026-11-30"
+  }
+}
+```
+
+- `type` is `reservation.created`, `reservation.modified` or `reservation.cancelled`.
+- `check_out` must be after `check_in`. Nights are counted from `check_in` up to, but not including, `check_out`.
+- An invalid body gets `422`.
+
+### Processing
+
+| Event | Effect |
+|---|---|
+| `reservation.created` | Books the first free room of the room type mapped to `listing_id`, picked by room number. The booking uses the same availability, locking and folio rules as a front-desk booking: source Suitescape PH, status Confirmed, and a room charge posted. |
+| `reservation.modified` | Updates the guest name and dates. The stay keeps its room if that room is still free for the new nights; otherwise it moves to another free room of the type. Only Confirmed stays can be changed. |
+| `reservation.cancelled` | Cancels a Confirmed stay and removes its room charge. Cancelling a stay that is already cancelled has no effect. |
+
+**Idempotency:**
+
+- An `event_id` that was already applied gets `200` with `{"status":"duplicate"}`, and nothing changes.
+- An `event_id` that was received but not applied (it is waiting for a retry) gets `409` again, so the sender never mistakes it for a done event.
+- A `reservation.created` for an `external_reference` that is already booked is also a duplicate.
+
+**Ordering:**
+
+- If a newer event for the same reservation has already been applied, an older event (for example a conflicted one a manager retries later) is skipped as `superseded`.
+- An older event never overwrites a newer change.
+
+### Responses
+
+| Status | Body | Meaning |
+|---|---|---|
+| `200` | `{"status":"synced"}` | Applied. |
+| `200` | `{"status":"duplicate"}` | Already applied, so nothing changed. |
+| `200` | `{"status":"superseded"}` | Skipped, because a newer event for the same reservation was already applied. |
+| `409` | `{"status":"retry_required","error":"No Deluxe Queen room is free for Nov 27 – Nov 30."}` | Not applied: applying it would break a rule. |
+
+A `409` happens when no room of the type is free, the listing isn't mapped, the reservation reference is unknown, or the stay is already checked in. An unexpected error answers `500`, and the event is recorded the same way. The hotel never overbooks to accept an event. The event is recorded in **Sync activity** as **Retry required** with the reason, and its payload is kept. Once the problem is fixed, for example a room is freed, a manager can press **Retry sync** to process it again.
+
+Every inbound event appears in **Sync activity**, with the Suitescape PH reference and the label "From Suitescape PH", and in the activity log, for example "Suitescape PH reservation received for Daniel Cruz (room 102, Nov 27 – Nov 30)". Conflicts, duplicates and superseded events are logged too. An applied booking, change or cancellation also pushes the updated availability back to Suitescape PH.
+
+### Sending sample events
+
+To act as Suitescape PH locally, sign and post a sample event to the app's own webhook:
+
+```
+php artisan suitescape:send-sample created  --listing=SSP-HARBOR-DQ --reference=SSP-SAMPLE-1 --guest="Daniel Cruz" --nights=2
+php artisan suitescape:send-sample modified --reference=SSP-SAMPLE-1 --nights=3
+php artisan suitescape:send-sample cancelled --reference=SSP-SAMPLE-1
+```
+
+The stay starts the day after the business date. The command uses the webhook secret saved on the Channel manager page.

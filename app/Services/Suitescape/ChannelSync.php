@@ -4,6 +4,7 @@ namespace App\Services\Suitescape;
 
 use App\Enums\SyncEventType;
 use App\Enums\SyncStatus;
+use App\Jobs\ProcessInboundEvent;
 use App\Jobs\PushSyncEvent;
 use App\Models\ChannelSetting;
 use App\Models\RoomType;
@@ -13,7 +14,8 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Queues outbound Suitescape PH pushes for mapped room types while the channel is enabled.
+ * Queues outbound Suitescape PH pushes for mapped room types while the channel is enabled, and re-runs failed
+ * sync events (outbound pushes or stored inbound events) on Retry sync.
  */
 class ChannelSync
 {
@@ -83,7 +85,9 @@ class ChannelSync
     private function dispatch(SyncEvent $event, string $token): void
     {
         try {
-            PushSyncEvent::dispatch($event, $token);
+            $event->isInbound()
+                ? ProcessInboundEvent::dispatch($event, $token)
+                : PushSyncEvent::dispatch($event, $token);
         } catch (Throwable $e) {
             report($e);
 

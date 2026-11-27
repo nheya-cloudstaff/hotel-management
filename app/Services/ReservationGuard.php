@@ -54,7 +54,7 @@ class ReservationGuard
         return $locked;
     }
 
-    public function lockRoom(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): void
+    public function lockRoom(int $roomId, string $checkIn, string $checkOut, ?int $ignoreReservationId = null): Room
     {
         $room = Room::lockForUpdate()->findOrFail($roomId);
         $conflict = Reservation::roomConflict($room, $checkIn, $checkOut, $ignoreReservationId);
@@ -62,5 +62,7 @@ class ReservationGuard
         if ($conflict !== null) {
             throw ValidationException::withMessages(['room_id' => $conflict]);
         }
+
+        return $room;
     }
 }

@@ -43,6 +43,7 @@ class ChannelManagerController extends Controller
                 ->map(fn (SyncEvent $event) => [
                     'id' => $event->id,
                     'reference' => $event->reference,
+                    'direction' => $event->direction,
                     'event' => $event->event->value,
                     'room_type' => $event->roomType?->name,
                     'status' => $event->status->value,

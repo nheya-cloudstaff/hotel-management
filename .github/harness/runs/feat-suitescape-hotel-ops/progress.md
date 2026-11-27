@@ -149,3 +149,13 @@
   - Use `withFakeQueueInteractions()` + `assertReleased($delay)` to test job backoff under the sync queue.
   - The ModuleAccessTest placeholder check now targets /staff; US-015 builds Staff, so that test needs another approach (no placeholders remain).
 ---
+
+## 2026-11-28 - US-014
+- Implemented Suitescape PH inbound reservations: signed webhook, InboundReservationProcessor (created/modified/cancelled with front-desk rules and locks), idempotency by event id and external reference, conflict -> Retry required with stored payload and ProcessInboundEvent retry, superseded handling for stale retries, activity log + sync activity, suitescape:send-sample command, docs.
+- Files changed: app/Http/Controllers/Webhooks/SuitescapeWebhookController.php, app/Services/Suitescape/{InboundReservationProcessor,InboundConflict,ChannelSync}.php, app/Jobs/ProcessInboundEvent.php, app/Enums/{InboundResult,SyncEventType}.php, app/Models/{SyncEvent,Reservation}.php, app/Services/ReservationGuard.php (lockRoom returns the Room), app/Console/Commands/SendSampleSuitescapeEvent.php, app/Http/Controllers/ChannelManagerController.php, bootstrap/app.php, inbound migration, docs/suitescape-api.md, resources/js/pages/channel-manager.tsx, tests/Feature/SuitescapeInboundTest.php.
+- Tests written: 26 tests across 1 file (SuitescapeInboundTest), hand-written.
+- **Learnings for future iterations:**
+  - Under REPEATABLE READ, take the row lock as the first read of a row in the transaction (e.g. lockForUpdate()->value('id')) before any plain read, or later checks see a stale snapshot.
+  - `Guest::firstOrCreate` can throw UniqueConstraintViolationException under concurrency; never treat every unique violation as "duplicate".
+  - Webhook routes live in bootstrap/app.php `then:` with no web middleware (no session/CSRF).
+---

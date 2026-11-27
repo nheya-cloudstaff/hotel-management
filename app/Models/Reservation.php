@@ -30,6 +30,7 @@ class Reservation extends Model
         'check_in',
         'check_out',
         'source',
+        'external_reference',
         'status',
     ];
 
