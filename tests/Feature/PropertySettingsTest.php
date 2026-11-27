@@ -107,6 +107,7 @@ test('shared property name and business date come from stored settings', functio
                 'name' => 'Seaside Inn',
                 'location' => 'Subic, Zambales',
                 'business_date' => 'Thursday, November 26, 2026',
+                'timezone' => 'Asia/Manila',
             ]));
 });
 

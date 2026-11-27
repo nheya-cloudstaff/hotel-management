@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { formatTimestamp } from '@/lib/datetime';
 import { type SharedData } from '@/types';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
@@ -48,8 +49,6 @@ const mappingStyles: Record<'mapped' | 'unmapped', StatusStyle> = {
     mapped: { label: 'Mapped', className: 'bg-emerald-50 text-emerald-700' },
     unmapped: { label: 'Unmapped', className: 'bg-slate-100 text-slate-600' },
 };
-
-const timestamp = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
 
 function SettingsForm({ settings }: { settings: Settings }) {
     const { data, setData, put, errors, processing, recentlySuccessful } = useForm({
@@ -235,7 +234,7 @@ export default function ChannelManager({
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="text-muted-foreground px-5 py-3">{timestamp.format(new Date(event.created_at))}</td>
+                                        <td className="text-muted-foreground px-5 py-3">{formatTimestamp(event.created_at, property.timezone)}</td>
                                         <td className="px-5 py-3 text-right">
                                             {event.retryable && (
                                                 <Button variant="outline" size="sm" onClick={() => retry(event)}>

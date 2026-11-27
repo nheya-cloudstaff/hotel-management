@@ -3,7 +3,7 @@
 - Record state changes with `ActivityLog::record($actor, 'Human readable sentence.')`.
 - Tests are Pest on MySQL (`suitescape_test`); use `freezeSecond()` (not `freezeTime()`) when asserting DB timestamps.
 - Inertia pages live in `resources/js/pages` (lowercase); `config/inertia.php` points the test page finder there.
-- Property-wide settings and the business date come from `Property::current()`; build new modules by adding them to `$builtModules` in routes/web.php and registering real routes with the same `module:<key>` middleware.
+- Property-wide settings and the business date come from `Property::current()`; every module now has real routes in routes/web.php guarded by `module:<key>` middleware (the placeholder page was removed in US-015).
 - Money is integer centavos; show it in the UI with Intl `en-PH` PHP (0-2 decimals) and in logs as `'₱'.number_format($c / 100, 2)`. Extract a shared helper once a second caller appears.
 - Tests run with `withoutVite()` (tests/TestCase.php), so they don't depend on `npm run build`.
 - Out of service comes from open work orders (`WorkOrder::blockingNights($in, $out)`, period from/through inclusive); `rooms.inventory_status` is only a synced display flag (`Room::syncInventoryStatus($businessDate)`).
@@ -158,4 +158,14 @@
   - Under REPEATABLE READ, take the row lock as the first read of a row in the transaction (e.g. lockForUpdate()->value('id')) before any plain read, or later checks see a stale snapshot.
   - `Guest::firstOrCreate` can throw UniqueConstraintViolationException under concurrency; never treat every unique violation as "duplicate".
   - Webhook routes live in bootstrap/app.php `then:` with no web middleware (no session/CSRF).
+---
+
+## 2026-11-28 - US-015
+- Implemented staff management and the activity log: /staff (staff table, role access, add staff, change role, deactivate/reactivate), users.deactivated_at with login block and EnsureUserIsActive middleware, /staff/activity (paginated, date/staff filters), last-active-manager guard (incl. account deletion), housekeeper room release, removal of the module placeholder.
+- Files changed: app/Http/Controllers/{Staff,ActivityLog,Housekeeping,Settings/Profile}Controller.php, app/Http/Middleware/{EnsureUserIsActive,HandleInertiaRequests}.php, app/Http/Requests/{StoreStaffRequest,AssignHousekeeperRequest,Auth/LoginRequest}.php, app/Enums/Role.php, app/Models/User.php, bootstrap/app.php, routes/web.php, deactivated_at migration, resources/js/pages/{staff,activity-log,channel-manager}.tsx, resources/js/components/delete-user.tsx, resources/js/lib/datetime.ts, resources/js/types/index.ts, tests/Feature/{Staff,ModuleAccess,PropertySettings}Test.php; removed ModulePlaceholderController and module-placeholder page.
+- Tests written: 22 tests across 1 file (StaffTest), hand-written.
+- **Learnings for future iterations:**
+  - APP_TIMEZONE is Asia/Manila, so DB timestamps are stored in Manila time; convert day boundaries to config('app.timezone'), not UTC.
+  - `Auth::logout()` saves a new remember token on the user; after deleting a user, clear the in-memory token (`setRememberToken(null)`) before logging out or the row is re-inserted.
+  - Middleware that redirects Inertia form posts must use 303.
 ---

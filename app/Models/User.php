@@ -5,9 +5,12 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Validation\ValidationException;
 
 class User extends Authenticatable
 {
@@ -24,6 +27,7 @@ class User extends Authenticatable
         'email',
         'role',
         'password',
+        'deactivated_at',
     ];
 
     /**
@@ -44,9 +48,62 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'deactivated_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
         ];
+    }
+
+    public function isActive(): bool
+    {
+        return $this->deactivated_at === null;
+    }
+
+    /**
+     * Unassign the rooms this user cleans (when they stop being an active housekeeper).
+     */
+    public function releaseAssignedRooms(): void
+    {
+        Room::where('housekeeper_id', $this->id)->update(['housekeeper_id' => null]);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('deactivated_at');
+    }
+
+    /**
+     * Lock the target and every active manager, in id order, and return the locked target. A fixed lock order
+     * means concurrent staff changes queue up instead of deadlocking. Call inside a transaction, and make every
+     * decision from the returned row rather than a copy loaded earlier.
+     */
+    public static function lockForStaffChange(self $target): self
+    {
+        $locked = self::whereKey($target->id)
+            ->orWhere(fn (Builder $query) => $query->whereNull('deactivated_at')->where('role', Role::Manager))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        return $locked->firstWhere('id', $target->id) ?? throw (new ModelNotFoundException)->setModel(self::class, [$target->id]);
+    }
+
+    /**
+     * Fail if taking $current (locked via lockForStaffChange) out of the manager role, with a new non-manager
+     * role or null for deactivating or deleting, would leave no active manager.
+     */
+    public static function ensureManagerRemains(self $current, ?Role $newRole, string $message = 'At least one active manager must remain.'): void
+    {
+        if ($current->role !== Role::Manager || $newRole === Role::Manager) {
+            return;
+        }
+
+        if (self::active()->where('role', Role::Manager)->whereKeyNot($current->id)->doesntExist()) {
+            throw ValidationException::withMessages(['staff' => $message]);
+        }
     }
 }

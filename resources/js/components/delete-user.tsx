@@ -68,6 +68,7 @@ export default function DeleteUser() {
                                 />
 
                                 <InputError message={errors.password} />
+                                <InputError message={(errors as Record<string, string | undefined>).staff} />
                             </div>
 
                             <DialogFooter>

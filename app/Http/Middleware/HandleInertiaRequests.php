@@ -53,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 'name' => $property->name,
                 'location' => $property->location,
                 'business_date' => $property->business_date->format('l, F j, Y'),
+                'timezone' => $property->timezone,
             ],
             'navigation' => $user ? Module::navigationFor($user->role) : [],
         ];

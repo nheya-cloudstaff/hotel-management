@@ -26,7 +26,7 @@ class HousekeepingController extends Controller
         return Inertia::render('housekeeping', [
             'can_assign' => $isManager,
             'housekeepers' => $isManager
-                ? User::where('role', Role::Housekeeper)->orderBy('name')->get(['id', 'name'])->map->only(['id', 'name'])
+                ? User::active()->where('role', Role::Housekeeper)->orderBy('name')->get(['id', 'name'])->map->only(['id', 'name'])
                 : [],
             'rooms' => Room::with(['roomType', 'housekeeper'])
                 ->when($user->role === Role::Housekeeper, fn ($query) => $query->where('housekeeper_id', $user->id))
@@ -66,9 +66,19 @@ class HousekeepingController extends Controller
 
     public function assign(AssignHousekeeperRequest $request, Room $room): RedirectResponse
     {
-        $housekeeper = User::find($request->validated('housekeeper_id'));
+        $housekeeper = DB::transaction(function () use ($request, $room) {
+            $id = $request->validated('housekeeper_id');
 
-        $room->update(['housekeeper_id' => $housekeeper?->id]);
+            // Re-check under a lock: the housekeeper may have been deactivated or moved since validation.
+            $housekeeper = $id === null ? null : User::whereKey($id)->lockForUpdate()->first();
+            if ($id !== null && ($housekeeper === null || ! $housekeeper->isActive() || $housekeeper->role !== Role::Housekeeper)) {
+                throw ValidationException::withMessages(['housekeeper_id' => 'Rooms can only be assigned to active housekeepers.']);
+            }
+
+            $room->update(['housekeeper_id' => $housekeeper?->id]);
+
+            return $housekeeper;
+        });
 
         ActivityLog::record($request->user(), $housekeeper
             ? "{$request->user()->name} assigned room {$room->number} to {$housekeeper->name}."

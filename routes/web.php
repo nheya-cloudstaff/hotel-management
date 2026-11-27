@@ -1,13 +1,12 @@
 <?php
 
-use App\Enums\Module;
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CashieringController;
 use App\Http\Controllers\ChannelManagerController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
-use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\NightAuditController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PropertySettingsController;
@@ -15,6 +14,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ReservationStayController;
 use App\Http\Controllers\RoomsRatesController;
+use App\Http\Controllers\StaffController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -84,21 +84,14 @@ Route::middleware(['auth'])->group(function () {
         Route::post('sync-events/{syncEvent}/retry', [ChannelManagerController::class, 'retry'])->name('sync-events.retry');
     });
 
-    $builtModules = [
-        Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering,
-        Module::Housekeeping, Module::Maintenance, Module::Guests, Module::NightAudit, Module::Reports, Module::ChannelManager,
-    ];
-
-    foreach (Module::cases() as $module) {
-        if (in_array($module, $builtModules, true)) {
-            continue;
-        }
-
-        Route::get($module->value, ModulePlaceholderController::class)
-            ->defaults('module', $module->value)
-            ->middleware('module:'.$module->value)
-            ->name($module->value);
-    }
+    Route::middleware('module:staff')->group(function () {
+        Route::get('staff', [StaffController::class, 'index'])->name('staff');
+        Route::post('staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::put('staff/{user}/role', [StaffController::class, 'updateRole'])->name('staff.role');
+        Route::post('staff/{user}/deactivate', [StaffController::class, 'deactivate'])->name('staff.deactivate');
+        Route::post('staff/{user}/reactivate', [StaffController::class, 'reactivate'])->name('staff.reactivate');
+        Route::get('staff/activity', [ActivityLogController::class, 'index'])->name('staff.activity');
+    });
 });
 
 require __DIR__.'/settings.php';

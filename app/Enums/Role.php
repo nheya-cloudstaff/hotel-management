@@ -8,6 +8,29 @@ enum Role: string
     case Receptionist = 'receptionist';
     case Housekeeper = 'housekeeper';
 
+    public function label(): string
+    {
+        return ucfirst($this->value);
+    }
+
+    /**
+     * What the role can open, for the staff access table.
+     */
+    public function accessDescription(): string
+    {
+        if ($this === self::Manager) {
+            return 'All modules';
+        }
+
+        return implode(', ', array_map(
+            // Receptionists can see housekeeping but not change readiness or assignments.
+            fn (Module $module) => $this === self::Receptionist && $module === Module::Housekeeping
+                ? "{$module->title()} (view only)"
+                : $module->title(),
+            $this->modules(),
+        ));
+    }
+
     /**
      * @return list<Module>
      */

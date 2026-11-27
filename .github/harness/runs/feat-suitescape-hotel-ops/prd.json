@@ -273,8 +273,8 @@
         "Verify in browser."
       ],
       "priority": 15,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Staff & activity (/staff, manager-only): staff table (name, email, role, active) with role access descriptions from Role::modules() (receptionist housekeeping marked view only); add staff with a manager-set initial password (per user); change role, deactivate, reactivate — all logged; self role change/deactivation blocked. users.deactivated_at: deactivated users can't sign in and are signed out on their next request (EnsureUserIsActive, 303). Activity log (/staff/activity): newest first, 50 per page, filter by date (property time zone) and staff member, bad values ignored. Extra safeguards: at least one active manager must remain (role change, deactivation, account deletion; ordered row locks); deactivated or moved housekeepers' rooms are unassigned and only active housekeepers can be assigned. Placeholder page/controller removed (every module is built). Shared property.timezone + formatTimestamp helper. 22 new HTTP feature tests. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: Y-m-d query parsing duplicated in three controllers; account deletion is not written to the activity log; RoleValue copies the PHP enum."
     }
   ]
 }

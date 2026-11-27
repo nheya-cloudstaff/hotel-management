@@ -29,6 +29,7 @@ export interface Property {
     name: string;
     location: string;
     business_date: string;
+    timezone: string;
 }
 
 export interface NavItem {
