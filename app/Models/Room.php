@@ -80,6 +80,15 @@ class Room extends Model
         ));
     }
 
+    /**
+     * Set-based version of syncInventoryStatus() for every room (used when the business date rolls).
+     */
+    public static function syncAllInventoryStatuses(CarbonInterface $businessDate): void
+    {
+        self::sellableOn($businessDate)->update(['inventory_status' => InventoryStatus::Sellable]);
+        self::whereNot(fn (Builder $query) => $query->sellableOn($businessDate))->update(['inventory_status' => InventoryStatus::OutOfService]);
+    }
+
     public function isReadyForArrival(): bool
     {
         return in_array($this->readiness, [RoomReadiness::Clean, RoomReadiness::Inspected], true);

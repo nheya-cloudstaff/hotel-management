@@ -16,6 +16,7 @@
 - Shared money formatters: `formatPeso(centavos)` in resources/js/lib/money.ts and `App\Support\Money::peso($centavos)` for logs/messages.
 - Lifecycle rules: `Reservation::blocker($action, $businessDate)` returns the reason an action is blocked (status via `ReservationAction::requiredStatus()`, then action-specific checks); `allowedActions()`/`allows()` derive from it.
 - Folio: anything that creates or changes a stay's nights/room must call `$reservation->postRoomCharge()` (cancel calls `removeRoomCharge()`); read totals with `balance()` or the `withFolioTotals()` scope.
+- The night audit close locks the property row (FOR UPDATE) first; anything that must not straddle a close (e.g. payments) takes a shared lock on the property row before writing.
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-26 - US-001
@@ -126,4 +127,14 @@
 - **Learnings for future iterations:**
   - US-012 night audit can use `Reservation::arrivingOn($date)` / `departingOn($date)` for pending arrivals/departures and `Room::sellableOn($date)`.
   - US-013 should append failed syncs to `attention` in `App\Services\FrontDeskOverview` ({label, href}).
+---
+
+## 2026-11-27 - US-012
+- Implemented night audit and daily reports: /night-audit with pending departures/arrivals, blockers and Review close; no-show action; close with snapshot (daily_reports), business-date roll and room out-of-service re-sync; /reports with closed/current summaries and CSV export.
+- Files changed: app/Http/Controllers/{NightAudit,Report}Controller.php, app/Http/Requests/CloseBusinessDateRequest.php, app/Models/{DailyReport,Reservation,Room}.php, app/Enums/ReservationAction.php, app/Services/{DailySummary,ReservationGuard}.php, daily_reports migration + factory, routes/web.php, resources/js/lib/business-date.ts, resources/js/pages/{night-audit,reports}.tsx, tests/Feature/{NightAudit,ModuleAccess}Test.php.
+- Tests written: 21 tests across 1 file (NightAuditTest), hand-written.
+- **Learnings for future iterations:**
+  - `ReservationAction::frontDesk()` lists the actions shown in the reservation detail panel; audit-only actions (NoShow) stay out of it.
+  - Count "since last close" with a monotonic id watermark (daily_reports.last_folio_entry_id), not timestamps.
+  - The ModuleAccessTest placeholder check now targets /channel-manager; move it to /staff when US-013 builds the channel manager.
 ---

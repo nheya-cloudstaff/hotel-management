@@ -40,6 +40,8 @@ class ReservationGuard
      */
     public function lockForPayment(Reservation $reservation, int $amount): Reservation
     {
+        // Shared-lock the property row first so payments serialize with the night audit close (which locks it exclusively).
+        Property::query()->sharedLock()->firstOrFail();
         $locked = Reservation::with(['guest', 'room'])->lockForUpdate()->findOrFail($reservation->id);
         $balance = $locked->balance();
 

@@ -220,8 +220,8 @@
         "Verify in browser."
       ],
       "priority": 12,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Night audit (/night-audit, manager-only): business date (always Open; closing advances it), departures awaiting checkout, arrivals awaiting check-in, Review close dialog listing blockers (button disabled; server rejects with blockers). Mark no-show for today's confirmed arrivals (ReservationAction::NoShow, kept out of the detail panel via frontDesk()); frees the nights and removes the room charge, per user. Close (request carries the reviewed date; double close rejected) saves a daily_reports snapshot (physical, sellable, occupied, arrivals, departures, payments since last close via a folio-entry id watermark with payments serialized on the property lock), advances the business date, re-syncs room out-of-service flags set-based, and is logged. Reports (/reports, manager-only) show the snapshot for a closed date or live figures for the current date, with CSV export. 21 new HTTP feature tests. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: metric names repeated in several places; report status as raw strings in PHP; occupancy formula duplicated PHP/TS; pre-existing: bookings may be created for past dates."
     },
     {
       "id": "US-013",

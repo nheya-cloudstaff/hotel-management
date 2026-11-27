@@ -7,8 +7,10 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\HousekeepingController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\ModulePlaceholderController;
+use App\Http\Controllers\NightAuditController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PropertySettingsController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\ReservationStayController;
 use App\Http\Controllers\RoomsRatesController;
@@ -63,7 +65,21 @@ Route::middleware(['auth'])->group(function () {
         Route::put('guests/{guest}', [GuestController::class, 'update'])->name('guests.update');
     });
 
-    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering, Module::Housekeeping, Module::Maintenance, Module::Guests];
+    Route::middleware('module:night-audit')->group(function () {
+        Route::get('night-audit', [NightAuditController::class, 'index'])->name('night-audit');
+        Route::post('night-audit/close', [NightAuditController::class, 'close'])->name('night-audit.close');
+        Route::post('night-audit/arrivals/{reservation}/no-show', [NightAuditController::class, 'noShow'])->name('night-audit.no-show');
+    });
+
+    Route::middleware('module:reports')->group(function () {
+        Route::get('reports', [ReportController::class, 'index'])->name('reports');
+        Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+    });
+
+    $builtModules = [
+        Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering,
+        Module::Housekeeping, Module::Maintenance, Module::Guests, Module::NightAudit, Module::Reports,
+    ];
 
     foreach (Module::cases() as $module) {
         if (in_array($module, $builtModules, true)) {

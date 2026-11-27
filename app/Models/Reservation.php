@@ -101,14 +101,14 @@ class Reservation extends Model
     }
 
     /**
-     * The lifecycle actions the stay allows on the given business date.
+     * The front desk actions the stay allows on the given business date.
      *
      * @return list<ReservationAction>
      */
     public function allowedActions(CarbonInterface $businessDate): array
     {
         return array_values(array_filter(
-            ReservationAction::cases(),
+            ReservationAction::frontDesk(),
             fn (ReservationAction $action) => $this->blocker($action, $businessDate) === null,
         ));
     }
@@ -129,6 +129,7 @@ class Reservation extends Model
 
         return match ($action) {
             ReservationAction::CheckIn => $this->arrivalBlocker($businessDate),
+            ReservationAction::NoShow => $this->check_in->isSameDay($businessDate) ? null : 'Only arrivals due today can be marked no-show.',
             ReservationAction::CheckOut => ($due = $this->balance()) > 0 ? 'A balance of '.Money::peso($due).' is still due.' : null,
             default => null,
         };
