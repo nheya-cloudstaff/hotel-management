@@ -10,6 +10,8 @@
 - Status badges use `StatusPill` + a `Record<Status, StatusStyle>` map (resources/js/components/status-pill.tsx).
 - The weekly calendar comes from `App\Services\RoomCalendar::week($request->query('start'))` and renders with `<RoomCalendar calendar={...} />`; shared reservation labels/styles/date formatters live in resources/js/lib/reservations.ts.
 - Treat query-string input as untrusted (it can be an array); guard types before parsing.
+- Reservation lifecycle rules live on the model (`allowedActions()`, `checkInBlocker()`); writes that change a stay or a room's nights run in `DB::transaction(..., ReservationGuard::ATTEMPTS)` and re-check via `ReservationGuard::lockFor()` / `lockRoom()` (reservation lock before room).
+- Shared money formatter: `formatPeso(centavos)` in resources/js/lib/money.ts.
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-26 - US-001
@@ -60,4 +62,14 @@
   - Calendar bars are positioned with CSS grid (`gridColumn: start+2 / span n`) on a single grid row shared with background day cells.
   - Carbon 3 `diffInDays($date, false)` returns a signed float; cast to int for day indexes.
   - US-011 should add KPIs/queues to resources/js/pages/overview.tsx around the existing calendar.
+---
+
+## 2026-11-27 - US-006
+- Implemented reservation detail and stay lifecycle: GET /reservations/{id} detail dialog (from calendar bars and list), check in / check out / cancel / edit stay with server-side transition rules, row-locked re-checks (ReservationGuard) with deadlock retry, activity log entries; estimated balance until folios.
+- Files changed: app/Enums/ReservationAction.php, app/Models/Reservation.php, app/Services/ReservationGuard.php, app/Http/Controllers/{Reservation,ReservationStay}Controller.php, app/Http/Requests/{Store,Update}ReservationRequest.php, app/Http/Requests/Concerns/ValidatesRoomAvailability.php, routes/web.php, resources/js/components/{reservation-detail-dialog,room-calendar}.tsx, resources/js/lib/{reservations,money}.ts, resources/js/pages/{reservations,rooms-rates}.tsx, tests/Feature/ReservationLifecycleTest.php.
+- Tests written: 37 tests across 1 file (ReservationLifecycleTest), hand-written.
+- **Learnings for future iterations:**
+  - Lifecycle rejections are ValidationExceptions on the `reservation` key; the detail dialog shows `errors.reservation`.
+  - Under InnoDB REPEATABLE READ, re-checks inside a transaction must be locking reads (`sharedLock()`/`lockForUpdate()`), or they read a stale snapshot.
+  - US-007 should replace `Reservation::estimatedBalance()` with the folio balance and add the checkout-balance block in `allowedActions()`/`ReservationGuard`.
 ---

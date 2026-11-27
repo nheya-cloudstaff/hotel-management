@@ -1,10 +1,8 @@
 import { StatusPill, type StatusStyle } from '@/components/status-pill';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { formatDay, formatWeekday, statusStyles, type ReservationStatus } from '@/lib/reservations';
+import { formatDay, formatWeekday, type ReservationStatus } from '@/lib/reservations';
 import { cn } from '@/lib/utils';
-import { Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
 
 type BarTone = 'checked_in' | 'suitescape' | 'direct' | 'out_of_service';
 
@@ -54,7 +52,6 @@ const gridColumns = 'grid grid-cols-[7rem_repeat(7,minmax(5.5rem,1fr))]';
 
 export function RoomCalendar({ calendar }: { calendar: CalendarData }) {
     const path = usePage().url.split('?')[0];
-    const [selected, setSelected] = useState<{ bar: ReservationBar; room: string } | null>(null);
     const todayIndex = calendar.days.indexOf(calendar.today);
 
     return (
@@ -121,7 +118,9 @@ export function RoomCalendar({ calendar }: { calendar: CalendarData }) {
                                         type="button"
                                         className={cn(className, 'cursor-pointer hover:brightness-95')}
                                         style={style}
-                                        onClick={() => setSelected({ bar, room: room.number })}
+                                        onClick={() =>
+                                            router.get(route('reservations.show', bar.id), { start: calendar.days[0] }, { preserveScroll: true })
+                                        }
                                     >
                                         {bar.label}
                                     </button>
@@ -141,24 +140,6 @@ export function RoomCalendar({ calendar }: { calendar: CalendarData }) {
                     <StatusPill key={tone} label={toneStyles[tone].label} className={toneStyles[tone].className} />
                 ))}
             </div>
-
-            <Dialog open={selected !== null} onOpenChange={(open) => !open && setSelected(null)}>
-                <DialogContent>
-                    {selected && (
-                        <>
-                            <DialogHeader>
-                                <DialogTitle>{selected.bar.label}</DialogTitle>
-                            </DialogHeader>
-                            <p className="text-muted-foreground text-sm">
-                                Room {selected.room} · {formatDay(selected.bar.check_in)} – {formatDay(selected.bar.check_out)}
-                            </p>
-                            <div>
-                                <StatusPill {...statusStyles[selected.bar.status]} />
-                            </div>
-                        </>
-                    )}
-                </DialogContent>
-            </Dialog>
         </div>
     );
 }

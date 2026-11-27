@@ -6,6 +6,7 @@ use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\OverviewController;
 use App\Http\Controllers\PropertySettingsController;
 use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\ReservationStayController;
 use App\Http\Controllers\RoomsRatesController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,11 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('module:reservations')->group(function () {
         Route::get('reservations', [ReservationController::class, 'index'])->name('reservations');
         Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->name('reservations.show');
+        Route::put('reservations/{reservation}', [ReservationController::class, 'update'])->name('reservations.update');
+        Route::post('reservations/{reservation}/check-in', [ReservationStayController::class, 'checkIn'])->name('reservations.check-in');
+        Route::post('reservations/{reservation}/check-out', [ReservationStayController::class, 'checkOut'])->name('reservations.check-out');
+        Route::post('reservations/{reservation}/cancel', [ReservationStayController::class, 'cancel'])->name('reservations.cancel');
     });
 
     $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations];

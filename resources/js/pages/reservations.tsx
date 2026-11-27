@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import { ReservationDetailDialog, type ReservationDetail } from '@/components/reservation-detail-dialog';
 import { RoomCalendar, type CalendarData } from '@/components/room-calendar';
 import { StatusPill } from '@/components/status-pill';
 import { Button } from '@/components/ui/button';
@@ -7,9 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
-import { formatDay, sourceLabels, statusStyles, type BookingSource, type ReservationStatus } from '@/lib/reservations';
+import { formatDay, sourceLabels, statusStyles, type BookingSource, type ReservationStatus, type RoomOption } from '@/lib/reservations';
 import { type SharedData } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 
 interface ReservationRow {
@@ -20,12 +21,6 @@ interface ReservationRow {
     check_in: string;
     check_out: string;
     status: ReservationStatus;
-}
-
-interface RoomOption {
-    id: number;
-    number: string;
-    room_type: string;
 }
 
 function NewReservationDialog({ rooms }: { rooms: RoomOption[] }) {
@@ -135,15 +130,20 @@ function NewReservationDialog({ rooms }: { rooms: RoomOption[] }) {
 }
 
 export default function Reservations({
+    selected,
     calendar,
     reservations,
     rooms,
 }: {
+    selected: ReservationDetail | null;
     calendar: CalendarData;
     reservations: ReservationRow[];
     rooms: RoomOption[];
 }) {
     const { property } = usePage<SharedData>().props;
+    const week = { start: calendar.days[0] };
+
+    const closeDetail = () => router.get(route('reservations'), week, { preserveScroll: true });
 
     return (
         <AppLayout>
@@ -177,7 +177,14 @@ export default function Reservations({
                                 {reservations.map((reservation) => (
                                     <tr key={reservation.id} className="border-b last:border-0">
                                         <td className="px-5 py-3">
-                                            <div className="font-semibold">{reservation.guest}</div>
+                                            <Link
+                                                href={route('reservations.show', reservation.id)}
+                                                data={week}
+                                                preserveScroll
+                                                className="font-semibold hover:underline"
+                                            >
+                                                {reservation.guest}
+                                            </Link>
                                             <div className="text-muted-foreground text-xs">{sourceLabels[reservation.source]}</div>
                                         </td>
                                         <td className="px-5 py-3">{reservation.room}</td>
@@ -201,6 +208,8 @@ export default function Reservations({
                     </div>
                 </div>
             </div>
+
+            <ReservationDetailDialog reservation={selected} rooms={rooms} onClose={closeDetail} />
         </AppLayout>
     );
 }

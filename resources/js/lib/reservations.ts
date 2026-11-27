@@ -1,7 +1,14 @@
 import { type StatusStyle } from '@/components/status-pill';
 
 export type BookingSource = 'direct' | 'walk_in' | 'suitescape';
+export type ReservationAction = 'check_in' | 'edit' | 'cancel' | 'check_out';
 export type ReservationStatus = 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+
+export interface RoomOption {
+    id: number;
+    number: string;
+    room_type: string;
+}
 
 export const sourceLabels: Record<BookingSource, string> = {
     direct: 'Direct',

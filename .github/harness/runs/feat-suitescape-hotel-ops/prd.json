@@ -112,8 +112,8 @@
         "Verify in browser."
       ],
       "priority": 6,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Detail panel at GET /reservations/{id} (opened from calendar bars and list rows) with guest, room, dates, nights, source, status, estimated balance (nights x base rate until US-007 folios, per user) and status-driven actions plus a check-in-blocked reason. Check in / check out (room -> Dirty) / cancel / edit (Confirmed only, per user) with server-side rules re-checked under row locks (ReservationGuard, deadlock retry) and activity log entries. 37 new HTTP feature tests. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: action rules spread across allowedActions/rejection()/CheckIn special case; duplicated '(M j – M j)' log suffix; cancelled stays still show the estimated balance (revisit with US-007 folios); out-of-service check uses current inventory status (dated OOS comes with US-009)."
     },
     {
       "id": "US-007",

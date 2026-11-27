@@ -6,11 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { formatPeso } from '@/lib/money';
 import { type SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
-
-const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 type Readiness = 'clean' | 'dirty' | 'cleaning' | 'inspected';
 type InventoryStatus = 'sellable' | 'out_of_service';
@@ -153,7 +152,7 @@ export default function RoomsRates({ rooms, roomTypes }: { rooms: RoomRow[]; roo
                                     <tr key={room.id} className="border-b last:border-0">
                                         <td className="px-5 py-3 font-semibold">{room.number}</td>
                                         <td className="px-5 py-3">{room.room_type}</td>
-                                        <td className="px-5 py-3">{peso.format(room.base_rate / 100)}</td>
+                                        <td className="px-5 py-3">{formatPeso(room.base_rate)}</td>
                                         <td className="px-5 py-3">
                                             <StatusPill {...readinessStyles[room.readiness]} />
                                         </td>
