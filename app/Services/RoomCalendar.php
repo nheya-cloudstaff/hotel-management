@@ -3,11 +3,11 @@
 namespace App\Services;
 
 use App\Enums\BookingSource;
-use App\Enums\InventoryStatus;
 use App\Enums\ReservationStatus;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Models\WorkOrder;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -32,6 +32,11 @@ class RoomCalendar
             ->get()
             ->groupBy('room_id');
 
+        $workOrders = WorkOrder::blockingNights($first->toDateString(), $end->toDateString())
+            ->orderBy('out_of_service_from')
+            ->get()
+            ->groupBy('room_id');
+
         return [
             'days' => collect(range(0, self::DAYS - 1))->map(fn (int $i) => $first->addDays($i)->toDateString())->all(),
             'today' => $today->toDateString(),
@@ -43,7 +48,7 @@ class RoomCalendar
                 'room_type' => $room->roomType->name,
                 'bars' => [
                     ...$this->reservationBars($reservations->get($room->id, collect()), $first),
-                    ...$this->outOfServiceBars($room, $first, $today),
+                    ...$this->outOfServiceBars($workOrders->get($room->id, collect()), $first),
                 ],
             ])->all(),
         ];
@@ -87,29 +92,25 @@ class RoomCalendar
     }
 
     /**
-     * Until maintenance work orders carry dates, an out-of-service room is blocked from the business date on.
+     * One bar per open work order, covering its out-of-service nights (from through `through`, inclusive) within the week.
      *
+     * @param  Collection<int, WorkOrder>  $workOrders
      * @return list<array<string, mixed>>
      */
-    private function outOfServiceBars(Room $room, CarbonImmutable $first, CarbonImmutable $today): array
+    private function outOfServiceBars(Collection $workOrders, CarbonImmutable $first): array
     {
-        if ($room->inventory_status !== InventoryStatus::OutOfService) {
-            return [];
-        }
+        return $workOrders->map(function (WorkOrder $order) use ($first) {
+            $start = max(0, $this->dayIndex($first, $order->out_of_service_from->toImmutable()));
+            $last = min(self::DAYS - 1, $this->dayIndex($first, $order->out_of_service_through->toImmutable()));
 
-        $start = max(0, $this->dayIndex($first, $today));
-
-        if ($start >= self::DAYS) {
-            return [];
-        }
-
-        return [[
-            'kind' => 'out_of_service',
-            'label' => 'Out of service',
-            'start' => $start,
-            'span' => self::DAYS - $start,
-            'tone' => 'out_of_service',
-        ]];
+            return [
+                'kind' => 'out_of_service',
+                'label' => 'Out of service',
+                'start' => $start,
+                'span' => $last - $start + 1,
+                'tone' => 'out_of_service',
+            ];
+        })->values()->all();
     }
 
     private function dayIndex(CarbonImmutable $first, CarbonImmutable $date): int

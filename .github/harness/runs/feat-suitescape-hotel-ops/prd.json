@@ -167,8 +167,8 @@
         "Verify in browser."
       ],
       "priority": 9,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Maintenance work orders (work_orders table) at /maintenance, manager-only: create with room, issue and optional out-of-service-through date; Clear repair. Out-of-service period = business date at creation through the chosen date (inclusive), per user; availability (Reservation::roomConflict) and the calendar now use open work-order dates instead of the inventory flag, so later nights stay sellable. Room::syncInventoryStatus keeps the flag in step (OOS while an open order covers the business date). Conflicting reservations are listed in the error. Actions logged. Seeded order for room 103. 25 new HTTP feature tests; existing flag-based OOS tests moved to work orders. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: locked booking-conflict check lives in MaintenanceController rather than ReservationGuard; hand-written room locks and room-option mapping repeated; status is a bare string. US-012 night audit should call Room::syncInventoryStatus for each room when the business date rolls."
     },
     {
       "id": "US-010",

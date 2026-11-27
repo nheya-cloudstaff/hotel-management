@@ -6,6 +6,7 @@
 - Property-wide settings and the business date come from `Property::current()`; build new modules by adding them to `$builtModules` in routes/web.php and registering real routes with the same `module:<key>` middleware.
 - Money is integer centavos; show it in the UI with Intl `en-PH` PHP (0-2 decimals) and in logs as `'₱'.number_format($c / 100, 2)`. Extract a shared helper once a second caller appears.
 - Tests run with `withoutVite()` (tests/TestCase.php), so they don't depend on `npm run build`.
+- Out of service comes from open work orders (`WorkOrder::blockingNights($in, $out)`, period from/through inclusive); `rooms.inventory_status` is only a synced display flag (`Room::syncInventoryStatus($businessDate)`).
 - Room availability: use `Reservation::overlapping($roomId, $checkIn, $checkOut)` (or `holdingNights($in, $out)` across all rooms) (nights are [check_in, check_out); cancelled/no-show excluded) and reject out-of-service rooms; validation lives in the FormRequest `after()` hook with errors on `room_id`.
 - Status badges use `StatusPill` + a `Record<Status, StatusStyle>` map (resources/js/components/status-pill.tsx).
 - The weekly calendar comes from `App\Services\RoomCalendar::week($request->query('start'))` and renders with `<RoomCalendar calendar={...} />`; shared reservation labels/styles/date formatters live in resources/js/lib/reservations.ts.
@@ -94,4 +95,14 @@
   - DatabaseSeeder now creates users first, then calls RoomSeeder/ReservationSeeder (rooms reference the housekeeper).
   - Seeder tests that call `$this->seed()` must clear pre-created rooms, room types and users with seeded unique values.
   - US-011 "Needs attention" can use `Room::isReadyForArrival()` for rooms not ready for today's arrivals.
+---
+
+## 2026-11-27 - US-009
+- Implemented maintenance work orders: work_orders table/model/factory, /maintenance page with New work order dialog and Clear repair, dated out-of-service periods driving availability (roomConflict) and calendar bars, conflict listing for already-booked nights, synced inventory flag, activity log, seeded order for room 103.
+- Files changed: app/Models/{WorkOrder,Room,Reservation}.php, app/Services/RoomCalendar.php, app/Http/Controllers/MaintenanceController.php, app/Http/Requests/StoreWorkOrderRequest.php, work_orders migration, database/factories/WorkOrderFactory.php, database/seeders/{WorkOrder,Database}Seeder.php, routes/web.php, resources/js/pages/maintenance.tsx, tests/Feature/{Maintenance,ModuleAccess,ReservationLifecycle,Reservations,RoomCalendar}Test.php.
+- Tests written: 25 tests across 1 file (MaintenanceTest), hand-written; out-of-service tests in 3 existing files now use work orders.
+- **Learnings for future iterations:**
+  - The ModuleAccessTest placeholder check now targets /guests; move it again when Guests (US-010) gets a real page.
+  - US-012 night audit should call `Room::syncInventoryStatus()` for every room after advancing the business date.
+  - US-013 outbound sync should treat work-order create/clear as availability changes.
 ---

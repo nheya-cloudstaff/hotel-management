@@ -10,6 +10,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -148,6 +149,7 @@ test('cancelled and no-show bookings do not block the room', function (Reservati
 
 test('an out-of-service room cannot be booked', function () {
     $room = Room::factory()->create(['inventory_status' => InventoryStatus::OutOfService]);
+    WorkOrder::factory()->for($room)->create(['out_of_service_from' => '2026-11-26', 'out_of_service_through' => '2026-11-27']);
 
     $this->actingAs(receptionist())
         ->post('/reservations', bookingFor($room))

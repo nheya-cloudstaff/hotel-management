@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\BookingSource;
-use App\Enums\InventoryStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\Role;
 use App\Enums\RoomReadiness;
@@ -12,6 +11,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -193,7 +193,7 @@ test('edits are re-validated with the availability rules', function (string $fie
         return ['room_id' => $r->room_id, 'check_in' => '2026-11-26', 'check_out' => '2026-11-30'];
     }],
     'out-of-service room' => ['room_id', fn (Reservation $r) => [
-        'room_id' => Room::factory()->create(['inventory_status' => InventoryStatus::OutOfService])->id,
+        'room_id' => WorkOrder::factory()->create(['out_of_service_from' => '2026-11-26', 'out_of_service_through' => '2026-11-27'])->room_id,
         'check_in' => '2026-11-26', 'check_out' => '2026-11-29',
     ]],
 ]);

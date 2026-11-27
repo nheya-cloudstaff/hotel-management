@@ -5,10 +5,12 @@ namespace App\Models;
 use App\Enums\InventoryStatus;
 use App\Enums\Role;
 use App\Enums\RoomReadiness;
+use Carbon\CarbonInterface;
 use Database\Factories\RoomFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Room extends Model
 {
@@ -54,9 +56,28 @@ class Room extends Model
         return [];
     }
 
+    /**
+     * Mark the room Out of service while an open work order covers the business date's night, otherwise Sellable.
+     */
+    public function syncInventoryStatus(CarbonInterface $businessDate): void
+    {
+        $night = $businessDate->toDateString();
+        $blocked = $this->workOrders()->blockingNights($night, $businessDate->copy()->addDay()->toDateString())->exists();
+
+        $this->update(['inventory_status' => $blocked ? InventoryStatus::OutOfService : InventoryStatus::Sellable]);
+    }
+
     public function isReadyForArrival(): bool
     {
         return in_array($this->readiness, [RoomReadiness::Clean, RoomReadiness::Inspected], true);
+    }
+
+    /**
+     * @return HasMany<WorkOrder, $this>
+     */
+    public function workOrders(): HasMany
+    {
+        return $this->hasMany(WorkOrder::class);
     }
 
     /**

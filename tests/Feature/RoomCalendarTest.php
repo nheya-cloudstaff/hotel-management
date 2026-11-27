@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\BookingSource;
-use App\Enums\InventoryStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\Role;
 use App\Models\Guest;
@@ -10,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\User;
+use App\Models\WorkOrder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -91,8 +91,8 @@ test('cancelled, no-show and out-of-week bookings are not shown', function () {
         ->assertInertia(fn (Assert $page) => $page->where('calendar.rooms.0.bars', []));
 });
 
-test('an out-of-service room shows a bar from the business date to the end of the week', function () {
-    Room::factory()->create(['inventory_status' => InventoryStatus::OutOfService]);
+test('an open work order shows an out-of-service bar clipped to the week', function () {
+    WorkOrder::factory()->create(['out_of_service_from' => '2026-11-26', 'out_of_service_through' => '2026-12-05']);
 
     $this->get('/reservations')
         ->assertInertia(fn (Assert $page) => $page
@@ -101,16 +101,12 @@ test('an out-of-service room shows a bar from the business date to the end of th
             ]));
 });
 
-test('out-of-service bars start at the week start for later weeks and are hidden for past weeks', function () {
-    Room::factory()->create(['inventory_status' => InventoryStatus::OutOfService]);
+test('closed work orders and orders without dates show no bar', function () {
+    $room = Room::factory()->create();
+    WorkOrder::factory()->for($room)->create(['out_of_service_from' => '2026-11-26', 'out_of_service_through' => '2026-11-28', 'closed_at' => '2026-11-26 12:00']);
+    WorkOrder::factory()->for($room)->create();
 
-    $this->get('/reservations?start=2026-12-01')
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('calendar.rooms.0.bars', [
-                ['kind' => 'out_of_service', 'label' => 'Out of service', 'start' => 0, 'span' => 7, 'tone' => 'out_of_service'],
-            ]));
-
-    $this->get('/reservations?start=2026-11-10')
+    $this->get('/reservations')
         ->assertInertia(fn (Assert $page) => $page->where('calendar.rooms.0.bars', []));
 });
 

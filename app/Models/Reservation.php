@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\BookingSource;
 use App\Enums\FolioEntryType;
-use App\Enums\InventoryStatus;
 use App\Enums\ReservationAction;
 use App\Enums\ReservationStatus;
 use App\Support\Money;
@@ -64,17 +63,17 @@ class Reservation extends Model
     }
 
     /**
-     * Why the room cannot hold the nights (out of service or already booked), or null when it can.
+     * Why the room cannot hold the nights (an open work order takes it out of service, or it is already booked), or null when it can.
+     * Uses locking reads so that, inside a transaction holding the room lock, it sees the latest committed rows.
      */
     public static function roomConflict(Room $room, string $checkIn, string $checkOut, ?int $ignoreId = null): ?string
     {
-        if ($room->inventory_status === InventoryStatus::OutOfService) {
-            return "Room {$room->number} is out of service.";
+        if ($room->workOrders()->blockingNights($checkIn, $checkOut)->sharedLock()->exists()) {
+            return "Room {$room->number} is out of service for some of those nights.";
         }
 
         $taken = self::overlapping($room->id, $checkIn, $checkOut)
             ->when($ignoreId, fn (Builder $query) => $query->whereKeyNot($ignoreId))
-            // A locking read sees the latest committed rows inside a transaction (not the snapshot).
             ->sharedLock()
             ->exists();
 
