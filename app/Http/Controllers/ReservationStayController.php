@@ -43,6 +43,7 @@ class ReservationStayController extends Controller
     {
         $reservation = $this->transition($reservation, ReservationAction::Cancel, function (Reservation $locked) {
             $locked->update(['status' => ReservationStatus::Cancelled]);
+            $locked->removeRoomCharge();
         });
 
         ActivityLog::record($request->user(), sprintf(

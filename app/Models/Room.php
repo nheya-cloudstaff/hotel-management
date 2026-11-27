@@ -29,6 +29,11 @@ class Room extends Model
         ];
     }
 
+    public function isReadyForArrival(): bool
+    {
+        return in_array($this->readiness, [RoomReadiness::Clean, RoomReadiness::Inspected], true);
+    }
+
     /**
      * @return BelongsTo<RoomType, $this>
      */

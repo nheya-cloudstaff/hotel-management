@@ -6,6 +6,7 @@ use App\Http\Requests\UpdateRoomTypeRateRequest;
 use App\Models\ActivityLog;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,8 +39,8 @@ class RoomsRatesController extends Controller
                 '%s changed the %s rate from %s to %s.',
                 $request->user()->name,
                 $roomType->name,
-                '₱'.number_format($previous / 100, 2),
-                '₱'.number_format($roomType->base_rate / 100, 2),
+                Money::peso($previous),
+                Money::peso($roomType->base_rate),
             ),
         );
 

@@ -6,6 +6,7 @@ use App\Enums\ReservationAction;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Support\Money;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,9 +26,26 @@ class ReservationGuard
         $locked->setRelation('room', Room::lockForUpdate()->findOrFail($locked->room_id));
         $businessDate = Property::current()->business_date;
 
-        if (! $locked->allows($action, $businessDate)) {
+        $blocker = $locked->blocker($action, $businessDate);
+
+        if ($blocker !== null) {
+            throw ValidationException::withMessages(['reservation' => $blocker]);
+        }
+
+        return $locked;
+    }
+
+    /**
+     * Lock the reservation and fail unless the payment is no more than the current balance.
+     */
+    public function lockForPayment(Reservation $reservation, int $amount): Reservation
+    {
+        $locked = Reservation::with(['guest', 'room'])->lockForUpdate()->findOrFail($reservation->id);
+        $balance = $locked->balance();
+
+        if ($amount > $balance) {
             throw ValidationException::withMessages([
-                'reservation' => $action === ReservationAction::CheckIn ? $locked->checkInBlocker($businessDate) : $action->rejection(),
+                'amount' => $balance > 0 ? 'The amount cannot be more than the balance of '.Money::peso($balance).'.' : 'This folio has no balance due.',
             ]);
         }
 

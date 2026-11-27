@@ -33,8 +33,9 @@ function activityFor(User $user): array
     return ActivityLog::where('user_id', $user->id)->pluck('description')->all();
 }
 
-test('the detail shows the stay, its estimated balance and the allowed actions', function () {
+test('the detail shows the stay, its folio balance and the allowed actions', function () {
     $reservation = stay();
+    $reservation->postRoomCharge();
 
     $this->get("/reservations/{$reservation->id}")
         ->assertOk()
@@ -55,6 +56,7 @@ test('the detail shows the stay, its estimated balance and the allowed actions',
                 'balance' => 960000,
                 'actions' => ['check_in', 'edit', 'cancel'],
                 'check_in_blocked' => null,
+                'check_out_blocked' => null,
             ]));
 });
 

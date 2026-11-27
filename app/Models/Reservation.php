@@ -3,16 +3,19 @@
 namespace App\Models;
 
 use App\Enums\BookingSource;
+use App\Enums\FolioEntryType;
 use App\Enums\InventoryStatus;
 use App\Enums\ReservationAction;
 use App\Enums\ReservationStatus;
-use App\Enums\RoomReadiness;
+use App\Support\Money;
 use Carbon\CarbonInterface;
+use Closure;
 use Database\Factories\ReservationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Reservation extends Model
 {
@@ -85,36 +88,40 @@ class Reservation extends Model
      */
     public function allowedActions(CarbonInterface $businessDate): array
     {
-        return match ($this->status) {
-            ReservationStatus::Confirmed => [
-                ...($this->checkInBlocker($businessDate) === null ? [ReservationAction::CheckIn] : []),
-                ReservationAction::Edit,
-                ReservationAction::Cancel,
-            ],
-            ReservationStatus::CheckedIn => [ReservationAction::CheckOut],
-            default => [],
-        };
+        return array_values(array_filter(
+            ReservationAction::cases(),
+            fn (ReservationAction $action) => $this->blocker($action, $businessDate) === null,
+        ));
     }
 
     public function allows(ReservationAction $action, CarbonInterface $businessDate): bool
     {
-        return in_array($action, $this->allowedActions($businessDate), true);
+        return $this->blocker($action, $businessDate) === null;
     }
 
     /**
-     * Why a confirmed stay cannot check in on the business date, or null when it can.
+     * Why the action is not allowed on the business date, or null when it is.
      */
-    public function checkInBlocker(CarbonInterface $businessDate): ?string
+    public function blocker(ReservationAction $action, CarbonInterface $businessDate): ?string
     {
-        if ($this->status !== ReservationStatus::Confirmed) {
-            return 'Only confirmed reservations can be checked in.';
+        if ($this->status !== $action->requiredStatus()) {
+            return $action->rejection();
         }
 
+        return match ($action) {
+            ReservationAction::CheckIn => $this->arrivalBlocker($businessDate),
+            ReservationAction::CheckOut => ($due = $this->balance()) > 0 ? 'A balance of '.Money::peso($due).' is still due.' : null,
+            default => null,
+        };
+    }
+
+    private function arrivalBlocker(CarbonInterface $businessDate): ?string
+    {
         if (! $this->check_in->isSameDay($businessDate)) {
             return "Arrives {$this->check_in->format('M j')}, not on the business date.";
         }
 
-        if (! in_array($this->room->readiness, [RoomReadiness::Clean, RoomReadiness::Inspected], true)) {
+        if (! $this->room->isReadyForArrival()) {
             return "Room {$this->room->number} is {$this->room->readiness->value}. It must be clean or inspected first.";
         }
 
@@ -127,11 +134,71 @@ class Reservation extends Model
     }
 
     /**
-     * Estimated room charges in centavos (nights × base rate) until folios arrive in US-007.
+     * Post (or recalculate) the room charge: nights × the room type's base rate.
      */
-    public function estimatedBalance(): int
+    public function postRoomCharge(): void
     {
-        return $this->nights() * $this->room->roomType->base_rate;
+        // Reload: the room may have just changed, leaving a stale cached relation.
+        $this->load('room.roomType');
+        $rate = $this->room->roomType->base_rate;
+        $nights = $this->nights();
+
+        $this->folioEntries()->updateOrCreate(['type' => FolioEntryType::RoomCharge], [
+            'description' => sprintf('Room %s · %d %s × %s', $this->room->number, $nights, $nights === 1 ? 'night' : 'nights', Money::peso($rate)),
+            'amount' => $nights * $rate,
+        ]);
+    }
+
+    public function removeRoomCharge(): void
+    {
+        $this->folioEntries()->where('type', FolioEntryType::RoomCharge)->delete();
+    }
+
+    /**
+     * Charges minus payments, in centavos.
+     */
+    public function balance(): int
+    {
+        $totals = $this->folioEntries()->toBase()
+            ->selectRaw('type, SUM(amount) as total')
+            ->groupBy('type')
+            ->pluck('total', 'type');
+
+        return (int) $totals->get(FolioEntryType::RoomCharge->value, 0) - (int) $totals->get(FolioEntryType::Payment->value, 0);
+    }
+
+    /**
+     * Adds `charges` and `payments` sums (centavos, possibly null) to the query.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithFolioTotals(Builder $query): void
+    {
+        $query->withSum(self::folioSums(), 'amount');
+    }
+
+    public function loadFolioTotals(): self
+    {
+        return $this->loadSum(self::folioSums(), 'amount');
+    }
+
+    /**
+     * @return array<string, Closure(Builder<FolioEntry>): void>
+     */
+    private static function folioSums(): array
+    {
+        return [
+            'folioEntries as charges' => fn (Builder $query) => $query->where('type', FolioEntryType::RoomCharge),
+            'folioEntries as payments' => fn (Builder $query) => $query->where('type', FolioEntryType::Payment),
+        ];
+    }
+
+    /**
+     * @return HasMany<FolioEntry, $this>
+     */
+    public function folioEntries(): HasMany
+    {
+        return $this->hasMany(FolioEntry::class);
     }
 
     /**

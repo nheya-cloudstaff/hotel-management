@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Module;
+use App\Http\Controllers\CashieringController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\OverviewController;
@@ -35,7 +36,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('reservations/{reservation}/cancel', [ReservationStayController::class, 'cancel'])->name('reservations.cancel');
     });
 
-    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations];
+    Route::middleware('module:cashiering')->group(function () {
+        Route::get('cashiering', [CashieringController::class, 'index'])->name('cashiering');
+        Route::get('cashiering/{reservation}', [CashieringController::class, 'show'])->name('cashiering.show');
+        Route::post('cashiering/{reservation}/payments', [CashieringController::class, 'storePayment'])->name('cashiering.payments.store');
+    });
+
+    $builtModules = [Module::Overview, Module::PropertySettings, Module::RoomsRates, Module::Reservations, Module::Cashiering];
 
     foreach (Module::cases() as $module) {
         if (in_array($module, $builtModules, true)) {

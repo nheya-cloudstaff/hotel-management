@@ -15,7 +15,7 @@ import {
     type ReservationStatus,
     type RoomOption,
 } from '@/lib/reservations';
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 
 export interface ReservationDetail {
@@ -32,6 +32,7 @@ export interface ReservationDetail {
     balance: number;
     actions: ReservationAction[];
     check_in_blocked: string | null;
+    check_out_blocked: string | null;
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -160,9 +161,20 @@ export function ReservationDetailDialog({
                                     <Detail label="Status">
                                         <StatusPill {...statusStyles[reservation.status]} />
                                     </Detail>
-                                    <Detail label="Balance">{formatPeso(reservation.balance)}</Detail>
+                                    <Detail label="Balance">
+                                        {formatPeso(reservation.balance)}{' '}
+                                        <Link
+                                            href={route('cashiering.show', reservation.id)}
+                                            className="text-primary ml-1 text-xs font-normal hover:underline"
+                                        >
+                                            Open folio
+                                        </Link>
+                                    </Detail>
                                 </dl>
 
+                                {reservation.check_out_blocked && (
+                                    <p className="text-muted-foreground text-sm">Checkout unavailable: {reservation.check_out_blocked}</p>
+                                )}
                                 {reservation.check_in_blocked && (
                                     <p className="text-muted-foreground text-sm">Check-in unavailable: {reservation.check_in_blocked}</p>
                                 )}

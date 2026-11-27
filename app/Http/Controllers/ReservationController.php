@@ -13,6 +13,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Services\ReservationGuard;
 use App\Services\RoomCalendar;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ class ReservationController extends Controller
             $locked = $guard->lockFor($reservation, ReservationAction::Edit);
             $guard->lockRoom($data['room_id'], $data['check_in'], $data['check_out'], $locked->id);
             $locked->update($data);
+            $locked->postRoomCharge();
 
             return $locked->load('room');
         }, ReservationGuard::ATTEMPTS);
@@ -97,10 +99,19 @@ class ReservationController extends Controller
             'nights' => $reservation->nights(),
             'source' => $reservation->source->value,
             'status' => $reservation->status->value,
-            'balance' => $reservation->estimatedBalance(),
+            'balance' => $reservation->balance(),
             'actions' => array_map(fn (ReservationAction $action) => $action->value, $reservation->allowedActions($businessDate)),
-            'check_in_blocked' => $reservation->status === ReservationStatus::Confirmed ? $reservation->checkInBlocker($businessDate) : null,
+            'check_in_blocked' => $this->blockedReason($reservation, ReservationAction::CheckIn, $businessDate),
+            'check_out_blocked' => $this->blockedReason($reservation, ReservationAction::CheckOut, $businessDate),
         ];
+    }
+
+    /**
+     * The reason a status-appropriate action is blocked (e.g. a dirty room or an unpaid balance), for display.
+     */
+    private function blockedReason(Reservation $reservation, ReservationAction $action, CarbonInterface $businessDate): ?string
+    {
+        return $reservation->status === $action->requiredStatus() ? $reservation->blocker($action, $businessDate) : null;
     }
 
     public function store(StoreReservationRequest $request, ReservationGuard $guard): RedirectResponse
@@ -111,13 +122,16 @@ class ReservationController extends Controller
             $guard->lockRoom($data['room_id'], $data['check_in'], $data['check_out']);
             $guest = Guest::firstOrCreate(['name' => $data['guest_name']]);
 
-            return $guest->reservations()->create([
+            $reservation = $guest->reservations()->create([
                 'room_id' => $data['room_id'],
                 'check_in' => $data['check_in'],
                 'check_out' => $data['check_out'],
                 'source' => $data['source'],
                 'status' => ReservationStatus::Confirmed,
             ]);
+            $reservation->postRoomCharge();
+
+            return $reservation;
         }, ReservationGuard::ATTEMPTS);
 
         ActivityLog::record($request->user(), sprintf(

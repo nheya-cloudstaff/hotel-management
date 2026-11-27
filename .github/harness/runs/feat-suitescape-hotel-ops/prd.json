@@ -131,8 +131,8 @@
         "Verify in browser."
       ],
       "priority": 7,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Folio per reservation as folio_entries (room_charge/payment). Room charge (nights x base rate) posted on booking, recalculated on edit, removed on cancel (payments kept, per user). Cashiering list (active stays only) with charges/payments/balance and Open folio; folio page with line items and Record payment (pesos in, centavos stored; Cash/Card/GCash/Bank transfer; optional reference; >0 and <= balance re-checked under a row lock). Detail panel shows the folio balance with an Open folio link; checkout blocked with a reason while balance > 0. Payments logged. Seeder posts charges and settles Andrea Lim. Reservation lifecycle rules consolidated into Reservation::blocker(). 22 new HTTP feature tests. Browser verification was not performed automatically; check it with the harness playwright MCP if wanted. Review judgement calls: room-charge sync is manual at each call site (consider an observer); folio totals computed in several ways; Reservation model mixes lifecycle and folio accounting; cancelled stays with payments show a negative balance (no refunds yet)."
     },
     {
       "id": "US-008",

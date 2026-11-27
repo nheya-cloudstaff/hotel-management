@@ -11,7 +11,9 @@
 - The weekly calendar comes from `App\Services\RoomCalendar::week($request->query('start'))` and renders with `<RoomCalendar calendar={...} />`; shared reservation labels/styles/date formatters live in resources/js/lib/reservations.ts.
 - Treat query-string input as untrusted (it can be an array); guard types before parsing.
 - Reservation lifecycle rules live on the model (`allowedActions()`, `checkInBlocker()`); writes that change a stay or a room's nights run in `DB::transaction(..., ReservationGuard::ATTEMPTS)` and re-check via `ReservationGuard::lockFor()` / `lockRoom()` (reservation lock before room).
-- Shared money formatter: `formatPeso(centavos)` in resources/js/lib/money.ts.
+- Shared money formatters: `formatPeso(centavos)` in resources/js/lib/money.ts and `App\Support\Money::peso($centavos)` for logs/messages.
+- Lifecycle rules: `Reservation::blocker($action, $businessDate)` returns the reason an action is blocked (status via `ReservationAction::requiredStatus()`, then action-specific checks); `allowedActions()`/`allows()` derive from it.
+- Folio: anything that creates or changes a stay's nights/room must call `$reservation->postRoomCharge()` (cancel calls `removeRoomCharge()`); read totals with `balance()` or the `withFolioTotals()` scope.
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-26 - US-001
@@ -72,4 +74,14 @@
   - Lifecycle rejections are ValidationExceptions on the `reservation` key; the detail dialog shows `errors.reservation`.
   - Under InnoDB REPEATABLE READ, re-checks inside a transaction must be locking reads (`sharedLock()`/`lockForUpdate()`), or they read a stale snapshot.
   - US-007 should replace `Reservation::estimatedBalance()` with the folio balance and add the checkout-balance block in `allowedActions()`/`ReservationGuard`.
+---
+
+## 2026-11-27 - US-007
+- Implemented cashiering and guest folios: folio_entries table (room charges + payments), room charge posting on book/edit and removal on cancel, Cashiering list, folio view with Record payment (row-locked balance check), folio balance + Open folio link in the detail panel, checkout blocked while a balance is due, payment activity log, seeded charges with Andrea Lim settled; consolidated lifecycle rules into Reservation::blocker().
+- Files changed: app/Enums/{FolioEntryType,PaymentMethod,ReservationAction}.php, app/Models/{FolioEntry,Reservation,Room}.php, app/Support/Money.php, app/Services/ReservationGuard.php, app/Http/Requests/StorePaymentRequest.php, app/Http/Controllers/{Cashiering,Reservation,ReservationStay,RoomsRates}Controller.php, folio_entries migration, database/seeders/ReservationSeeder.php, routes/web.php, resources/js/lib/folio.ts, resources/js/pages/{cashiering,folio}.tsx, resources/js/components/reservation-detail-dialog.tsx, tests/Feature/{Cashiering,ReservationLifecycle}Test.php.
+- Tests written: 22 tests across 1 file (CashieringTest), hand-written; ReservationLifecycleTest detail payload updated.
+- **Learnings for future iterations:**
+  - After changing `room_id`, cached `room` relations are stale; `postRoomCharge()` reloads `room.roomType` for that reason.
+  - Seeder tests that run `$this->seed()` must not pre-create rooms with seeded numbers (unique `rooms.number`).
+  - US-014 inbound Suitescape bookings must call `postRoomCharge()` like `ReservationController::store`.
 ---
