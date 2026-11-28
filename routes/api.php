@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CashieringController;
+use App\Http\Controllers\Api\V1\ChannelManagerController;
 use App\Http\Controllers\Api\V1\GuestController;
 use App\Http\Controllers\Api\V1\HousekeepingController;
 use App\Http\Controllers\Api\V1\MaintenanceController;
@@ -84,5 +85,12 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
         Route::get('reports/daily', [ReportController::class, 'index'])->name('reports.daily.index');
         Route::get('reports/daily/{date}', [ReportController::class, 'show'])->name('reports.daily.show');
         Route::get('reports/daily/{date}/export', [ReportController::class, 'export'])->name('reports.daily.export');
+    });
+
+    Route::middleware('module:channel-manager')->group(function () {
+        Route::get('channel', [ChannelManagerController::class, 'show'])->name('channel.show');
+        Route::put('channel/settings', [ChannelManagerController::class, 'updateSettings'])->name('channel.settings.update');
+        Route::put('room-types/{roomType}/listing', [ChannelManagerController::class, 'updateListing'])->whereNumber('roomType')->name('room-types.listing.update');
+        Route::post('sync-events/{syncEvent}/retry', [ChannelManagerController::class, 'retry'])->whereNumber('syncEvent')->name('sync-events.retry');
     });
 });

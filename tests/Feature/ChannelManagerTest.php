@@ -257,10 +257,11 @@ test('a job that fails outside the push leaves the event retryable', function ()
     (new PushSyncEvent($event, 'chain-2'))->failed(new RuntimeException('Stale chain'));
     expect($event->fresh()->status)->toBe(SyncStatus::Pending);
 
-    (new PushSyncEvent($event, 'chain-1'))->failed(new RuntimeException('Worker died'));
+    (new PushSyncEvent($event, 'chain-1'))->failed(new RuntimeException('SQLSTATE[HY000] Worker died on db-internal-3'));
 
+    // Internal error details are logged, never stored where the page and the API show them.
     expect($event->fresh()->status)->toBe(SyncStatus::RetryRequired)
-        ->and($event->fresh()->last_error)->toBe('Worker died');
+        ->and($event->fresh()->last_error)->toBe('The sync job failed.');
 });
 
 test('an undecryptable API key disables syncing without breaking bookings', function () {

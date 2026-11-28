@@ -171,8 +171,8 @@
         "Verify in browser: the Channel manager page still saves settings, maps listings and retries syncs"
       ],
       "priority": 10,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Channel settings save, listing mapping and sync retry moved into app/Actions/Channel/{UpdateChannelSettings,MapRoomTypeListing,RetrySync}; web and Api\\V1 ChannelManagerController both call them (MapRoomTypeListing now locks and updates the current room type row). ChannelSettingsResource (no secrets, only *_set flags), RoomTypeListingResource, SyncEventResource shared with the web page. API: GET /api/v1/channel (settings, room_types, sync_events paginated 25 with failed first), PUT /api/v1/channel/settings, PUT /api/v1/room-types/{id}/listing, POST /api/v1/sync-events/{id}/retry; managers only; secrets never in responses (asserted on raw bodies). Fixed during review: PushSyncEvent stored raw exception text in last_error (shown on the page and now the API) — non-Suitescape errors are now saved as 'The sync could not be sent.' / 'The sync job failed.' and logged; one web test updated; docs/suitescape-api.md retries section clarified. Review: 2 rounds, final clean. Judgement calls left: web sync list (all failed + 50 recent) vs API (paginated failed-first) built separately; nested paginator via getData(true); extra load after refresh on retry. Verify in browser not performed automatically (no Playwright agents); check saving settings, mapping listings and retrying syncs on the Channel manager page manually or with the harness playwright MCP."
     },
     {
       "id": "US-011",

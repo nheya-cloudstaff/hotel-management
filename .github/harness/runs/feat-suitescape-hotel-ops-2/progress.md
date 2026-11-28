@@ -22,6 +22,7 @@
 - Shared business logic lives in `app/Actions/<Module>/<Verb><Noun>` classes with `handle(User $actor, ...)`; they own the transaction, locking and `ActivityLog::record`, and both the web (Inertia) and Api\V1 controllers only validate (same FormRequest, or an Api\ subclass when the input unit differs, e.g. centavos vs pesos), call `handle()`, and shape the response.
 - API money is `App\Support\Money::json($centavos)` → `{amount, formatted}`; API amounts in requests are integer centavos.
 - Inside a transaction, update the row you locked (`Model::lockForUpdate()->findOrFail($id)`), never the route-bound copy: Eloquent skips writes it thinks are no-ops on stale data. Every locking transaction passes `ReservationGuard::ATTEMPTS`; lock users before rooms.
+- Anything stored for users or API clients to read (e.g. sync_events.last_error) must be a written message, never `$e->getMessage()` of an unexpected exception; report() the exception instead.
 - Parse Y-m-d query input with `App\Support\QueryDate::parse()` (handles arrays and rolled-over dates like 2026-02-31).
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
@@ -112,4 +113,13 @@
   - When a response describes state an action just wrote, derive it from the action's result rather than re-reading after commit (another writer may land in between).
   - File downloads shared by web and API belong in a service method returning the StreamedResponse; assert parity with `streamedContent()`.
   - There is no SyncEvent factory; create rows with `SyncEvent::create([...event, room_type_id, status])`.
+---
+
+## 2026-11-28 - US-010
+- Channel manager API (status + mappings + sync activity, settings, listing mapping, retry) backed by shared Channel actions used by the web ChannelManagerController too.
+- Files: app/Actions/Channel/{UpdateChannelSettings,MapRoomTypeListing,RetrySync}.php, app/Http/Controllers/ChannelManagerController.php, app/Http/Controllers/Api/V1/ChannelManagerController.php, app/Http/Resources/{ChannelSettingsResource,RoomTypeListingResource,SyncEventResource}.php, app/Jobs/PushSyncEvent.php, tests/Feature/ChannelManagerTest.php (one assertion), docs/suitescape-api.md, routes/api.php
+- Tests written: 15 tests across 1 file (tests/Feature/Api/ChannelApiTest.php), hand-written; 1 existing test updated
+- **Learnings for future iterations:**
+  - The queue worker already reports the exception that fails a job; don't report() it again in `failed()`.
+  - To nest a paginated collection inside a larger payload, use `XResource::collection($page)->response($request)->getData(true)`.
 ---

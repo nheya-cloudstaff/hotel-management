@@ -90,7 +90,7 @@ Every push is recorded on the Channel manager page under **Sync activity**, with
 
 <a id="retries"></a>When a push fails:
 
-1. The event is marked **Retry required** and the error is saved.
+1. The event is marked **Retry required** and the reason is saved: the HTTP status Suitescape PH answered, or that it could not be reached. Any unexpected error is saved as a generic message, and its details go to the application log only.
 2. The job is re-queued automatically after 1 minute, then 5 minutes, then 15 minutes, so there are up to 4 attempts in total.
 3. If every attempt fails, the event stays **Retry required**. A manager can press **Retry sync** at any time to queue it again; it carries on with whatever automatic backoff is left. **Retry sync** is also offered for an event stuck in **Pending** for more than 15 minutes, for example if its job was lost. Failed syncs also appear under **Needs attention** on the Overview for managers.
 

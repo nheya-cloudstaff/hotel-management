@@ -83,11 +83,13 @@ class PushSyncEvent implements ShouldQueue
                 ]),
             };
         } catch (Throwable $e) {
+            // SuitescapeException messages are written to be shown; anything else is logged and stored generically,
+            // because last_error is visible on the Channel manager page and in the API.
             if (! $e instanceof SuitescapeException) {
                 report($e);
             }
 
-            $this->markFailed($event, $e->getMessage());
+            $this->markFailed($event, $e instanceof SuitescapeException ? $e->getMessage() : 'The sync could not be sent.');
 
             $delay = SyncEvent::BACKOFF[$event->attempts - 1] ?? null;
             if ($delay !== null) {
@@ -105,7 +107,8 @@ class PushSyncEvent implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        $this->markFailed($this->event, $exception?->getMessage() ?? 'The sync job failed.');
+        // The worker has already reported the exception; its details stay out of the visible last_error.
+        $this->markFailed($this->event, 'The sync job failed.');
     }
 
     private function markFailed(SyncEvent $event, string $error): void
