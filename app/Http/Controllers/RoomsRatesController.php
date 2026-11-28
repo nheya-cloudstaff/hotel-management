@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Rooms\UpdateRoomTypeRate;
 use App\Http\Requests\UpdateRoomTypeRateRequest;
-use App\Models\ActivityLog;
 use App\Models\Room;
 use App\Models\RoomType;
-use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,21 +27,9 @@ class RoomsRatesController extends Controller
         ]);
     }
 
-    public function updateRate(UpdateRoomTypeRateRequest $request, RoomType $roomType): RedirectResponse
+    public function updateRate(UpdateRoomTypeRateRequest $request, UpdateRoomTypeRate $updateRate, RoomType $roomType): RedirectResponse
     {
-        $previous = $roomType->base_rate;
-        $roomType->update(['base_rate' => $request->centavos()]);
-
-        ActivityLog::record(
-            $request->user(),
-            sprintf(
-                '%s changed the %s rate from %s to %s.',
-                $request->user()->name,
-                $roomType->name,
-                Money::peso($previous),
-                Money::peso($roomType->base_rate),
-            ),
-        );
+        $updateRate->handle($request->user(), $roomType, $request->centavos());
 
         return back();
     }

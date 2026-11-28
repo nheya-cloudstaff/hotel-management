@@ -6,8 +6,10 @@ use App\Http\Controllers\Api\V1\GuestController;
 use App\Http\Controllers\Api\V1\HousekeepingController;
 use App\Http\Controllers\Api\V1\MaintenanceController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\PropertySettingsController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\ReservationStayController;
+use App\Http\Controllers\Api\V1\RoomsRatesController;
 use Illuminate\Support\Facades\Route;
 
 // Registered under /api/v1 (bootstrap/app.php). Bearer tokens only: no session, cookies or CSRF.
@@ -54,5 +56,16 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
         Route::get('guests', [GuestController::class, 'index'])->name('guests.index');
         Route::get('guests/{guest}', [GuestController::class, 'show'])->whereNumber('guest')->name('guests.show');
         Route::put('guests/{guest}', [GuestController::class, 'update'])->whereNumber('guest')->name('guests.update');
+    });
+
+    Route::middleware('module:rooms-rates')->group(function () {
+        Route::get('rooms', [RoomsRatesController::class, 'rooms'])->name('rooms.index');
+        Route::get('room-types', [RoomsRatesController::class, 'roomTypes'])->name('room-types.index');
+        Route::put('room-types/{roomType}/rate', [RoomsRatesController::class, 'updateRate'])->whereNumber('roomType')->name('room-types.rate.update');
+    });
+
+    Route::middleware('module:property-settings')->group(function () {
+        Route::get('property', [PropertySettingsController::class, 'show'])->name('property.show');
+        Route::put('property', [PropertySettingsController::class, 'update'])->name('property.update');
     });
 });

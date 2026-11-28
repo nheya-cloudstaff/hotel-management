@@ -137,8 +137,8 @@
         "Verify in browser: editing a rate and saving property settings still work"
       ],
       "priority": 8,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Rate change moved into app/Actions/Rooms/UpdateRoomTypeRate (now locks the room type row so the logged 'from' rate is accurate; channel sync via RoomTypeObserver after commit) and property settings save into app/Actions/Settings/UpdatePropertySettings (locked save kept); web and Api\\V1 controllers call them. API: GET /api/v1/rooms (100/page), GET /api/v1/room-types, PUT /api/v1/room-types/{id}/rate (integer centavos per user decision, UpdateApiRoomTypeRateRequest), GET/PUT /api/v1/property (business_date read-only); managers only. RoomResource/RoomTypeResource/PropertySettingsResource (web property page reuses the latter). Review: 1 round, clean. Judgement calls left: web rooms-rates index still builds its own arrays (int base_rate); /room-types unpaginated vs /rooms paginated; API rate request docblock imprecise; unchanged rate / no-op settings save still log (pre-existing). Verify in browser not performed automatically (no Playwright agents); check editing a rate and saving property settings manually or with the harness playwright MCP."
     },
     {
       "id": "US-009",

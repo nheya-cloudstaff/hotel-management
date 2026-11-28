@@ -94,3 +94,12 @@
   - Catch `UniqueConstraintViolationException` around `DB::transaction(..., ATTEMPTS)`: Laravel rolls back and rethrows it without retrying (only deadlocks/lock waits retry).
   - A web page and the API sharing an identical query can share a scope that bundles eager loads, filter and order.
 ---
+
+## 2026-11-28 - US-008
+- Rooms, rates and property settings API backed by shared UpdateRoomTypeRate/UpdatePropertySettings actions used by the web controllers too.
+- Files: app/Actions/Rooms/UpdateRoomTypeRate.php, app/Actions/Settings/UpdatePropertySettings.php, app/Http/Controllers/{RoomsRatesController,PropertySettingsController}.php, app/Http/Controllers/Api/V1/{RoomsRatesController,PropertySettingsController}.php, app/Http/Requests/Api/UpdateApiRoomTypeRateRequest.php, app/Http/Resources/{RoomResource,RoomTypeResource,PropertySettingsResource}.php, routes/api.php
+- Tests written: 21 tests across 1 file (tests/Feature/Api/RoomsSettingsApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - Fields absent from a FormRequest's rules are dropped by `validated()`, which is how read-only fields like business_date stay unwritable.
+  - Observer-triggered channel sync works inside transactions because ChannelSync dispatches after commit and the job re-reads current values.
+---
