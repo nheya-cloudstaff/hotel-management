@@ -99,6 +99,28 @@ php artisan suitescape:send-sample cancelled --reference=SSP-SAMPLE-1
 
 Channel pushes run as queued jobs, so a queue worker must be running (`composer run dev` starts one).
 
+## JSON API
+
+Every module is being exposed as a versioned JSON API under `/api/v1`, backed by the same business logic as the web pages. The API uses the same roles and permissions as the web app.
+
+Sign in for a personal access token, then send it as a bearer token:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/tokens \
+  -H 'Accept: application/json' \
+  -d email=reception@harborlight.test -d password=password -d device_name="Front desk iPad"
+
+curl http://localhost:8000/api/v1/me -H 'Authorization: Bearer <token>'
+```
+
+- `GET /api/v1/auth/tokens` lists your tokens, `DELETE /api/v1/auth/tokens/current` signs out the token in use, and `DELETE /api/v1/auth/tokens/{id}` revokes another of your tokens.
+- Sign-in is limited to 5 failed attempts per email and IP, and 20 attempts per minute per IP. Other requests are limited to 120 per minute per user.
+- API sign-ins, sign-outs and token revocations appear in the activity log.
+- Deactivating a staff member revokes all of their tokens.
+- Errors are always JSON. 422 responses carry `{message, errors}`, the same messages as the web forms.
+
+Managers can browse the generated OpenAPI docs at `/docs/api` while signed in to the web app. In production the docs are off unless `API_DOCS_IN_PRODUCTION=true`.
+
 ## Testing and quality checks
 
 The tests use the `suitescape_test` MySQL database configured in `phpunit.xml`.
@@ -133,7 +155,7 @@ GitHub Actions runs these checks on every push (`.github/workflows`).
 
 ```
 app/Enums                    Roles, modules, reservation statuses and actions
-app/Http/Controllers         One controller per module, plus Webhooks/ and the Fake/ Suitescape server
+app/Http/Controllers         One controller per module, plus Api/V1/ for the JSON API, Webhooks/ and the Fake/ Suitescape server
 app/Services                 Reservation locking, calendar, overview, daily summary, Suitescape client and sync
 app/Jobs                     Outbound channel pushes and inbound event processing
 resources/js/pages           Inertia React pages, one per module

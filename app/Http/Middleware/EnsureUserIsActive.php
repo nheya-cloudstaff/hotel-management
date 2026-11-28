@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Signs out a user whose account was deactivated while they were signed in.
+ * Signs out a user whose account was deactivated while they were signed in, or rejects their API token.
  */
 class EnsureUserIsActive
 {
@@ -17,6 +17,11 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if ($user !== null && ! $user->isActive()) {
+            // Token (API) requests have no session to end.
+            if (! $request->hasSession()) {
+                return response()->json(['message' => 'This account has been deactivated.'], 401);
+            }
+
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

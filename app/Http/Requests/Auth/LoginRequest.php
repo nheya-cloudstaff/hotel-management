@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -40,9 +41,21 @@ class LoginRequest extends FormRequest
      */
     public function authenticate(): void
     {
+        Auth::login($this->authenticatedUser(), $this->boolean('remember'));
+    }
+
+    /**
+     * The active user the credentials belong to, checked against the throttle, without signing them in.
+     *
+     * @throws ValidationException
+     */
+    public function authenticatedUser(): User
+    {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $guard = Auth::guard('web');
+
+        if (! $guard->validate($this->only('email', 'password'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -50,15 +63,23 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (! Auth::user()->isActive()) {
-            Auth::guard('web')->logout();
+        /** @var User $user */
+        $user = $guard->getLastAttempted();
 
+        if (! $user->isActive()) {
             throw ValidationException::withMessages([
                 'email' => 'This account has been deactivated.',
             ]);
         }
 
+        // validate() skips the hash upgrade attempt() does on sign-in, so apply it here under the same setting.
+        if (config('hashing.rehash_on_login', true)) {
+            $guard->getProvider()->rehashPasswordIfRequired($user, $this->only('password'));
+        }
+
         RateLimiter::clear($this->throttleKey());
+
+        return $user;
     }
 
     /**

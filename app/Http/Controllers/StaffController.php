@@ -91,6 +91,7 @@ class StaffController extends Controller
             User::ensureManagerRemains($current, null);
             $current->update(['deactivated_at' => now()]);
             $current->releaseAssignedRooms();
+            $current->tokens()->delete();
 
             return true;
         }, ReservationGuard::ATTEMPTS);

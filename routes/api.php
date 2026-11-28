@@ -1,0 +1,17 @@
+<?php
+
+use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\MeController;
+use Illuminate\Support\Facades\Route;
+
+// Registered under /api/v1 (bootstrap/app.php). Bearer tokens only: no session, cookies or CSRF.
+// Per-IP cap on top of LoginRequest's per-email throttle, so one client can't spray many accounts.
+Route::post('auth/tokens', [AuthTokenController::class, 'store'])->middleware('throttle:api-sign-in')->name('api.tokens.store');
+
+Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->group(function () {
+    Route::get('me', MeController::class)->name('me');
+
+    Route::get('auth/tokens', [AuthTokenController::class, 'index'])->name('tokens.index');
+    Route::delete('auth/tokens/current', [AuthTokenController::class, 'destroyCurrent'])->name('tokens.destroy-current');
+    Route::delete('auth/tokens/{token}', [AuthTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
+});

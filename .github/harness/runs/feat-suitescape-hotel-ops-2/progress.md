@@ -1,0 +1,34 @@
+## Codebase Patterns
+- Module access: add a case to `App\Enums\Module` and map roles in `Role::modules()`; routes use `->middleware('module:<key>')` and the sidebar reads the shared `navigation` prop.
+- Record state changes with `ActivityLog::record($actor, 'Human readable sentence.')`.
+- Tests are Pest on MySQL (`suitescape_test`); use `freezeSecond()` (not `freezeTime()`) when asserting DB timestamps.
+- Inertia pages live in `resources/js/pages` (lowercase); `config/inertia.php` points the test page finder there.
+- Property-wide settings and the business date come from `Property::current()`; every module now has real routes in routes/web.php guarded by `module:<key>` middleware (the placeholder page was removed in US-015).
+- Money is integer centavos; show it in the UI with Intl `en-PH` PHP (0-2 decimals) and in logs as `'₱'.number_format($c / 100, 2)`. Extract a shared helper once a second caller appears.
+- Tests run with `withoutVite()` (tests/TestCase.php), so they don't depend on `npm run build`.
+- Out of service comes from open work orders (`WorkOrder::blockingNights($in, $out)`, period from/through inclusive); `rooms.inventory_status` is only a synced display flag (`Room::syncInventoryStatus($businessDate)`).
+- Room availability: use `Reservation::overlapping($roomId, $checkIn, $checkOut)` (or `holdingNights($in, $out)` across all rooms) (nights are [check_in, check_out); cancelled/no-show excluded) and reject out-of-service rooms; validation lives in the FormRequest `after()` hook with errors on `room_id`.
+- Status badges use `StatusPill` + a `Record<Status, StatusStyle>` map (resources/js/components/status-pill.tsx).
+- The weekly calendar comes from `App\Services\RoomCalendar::week($request->query('start'))` and renders with `<RoomCalendar calendar={...} />`; shared reservation labels/styles/date formatters live in resources/js/lib/reservations.ts.
+- Guest names are unique (DB index); inside booking transactions find-or-create guests with `Guest::findOrCreateByName()` (locking read; plain `firstOrCreate` fails under concurrency) and escape LIKE terms (see `Guest::scopeNameContains`).
+- Treat query-string input as untrusted (it can be an array); guard types before parsing.
+- Reservation lifecycle rules live on the model (`allowedActions()`, `checkInBlocker()`); writes that change a stay or a room's nights run in `DB::transaction(..., ReservationGuard::ATTEMPTS)` and re-check via `ReservationGuard::lockFor()` / `lockRoom()` (reservation lock before room).
+- Shared money formatters: `formatPeso(centavos)` in resources/js/lib/money.ts and `App\Support\Money::peso($centavos)` for logs/messages.
+- Lifecycle rules: `Reservation::blocker($action, $businessDate)` returns the reason an action is blocked (status via `ReservationAction::requiredStatus()`, then action-specific checks); `allowedActions()`/`allows()` derive from it.
+- Folio: anything that creates or changes a stay's nights/room must call `$reservation->postRoomCharge()` (cancel calls `removeRoomCharge()`); read totals with `balance()` or the `withFolioTotals()` scope.
+- The night audit close locks the property row (FOR UPDATE) first; anything that must not straddle a close takes a shared lock on the property row first via `ReservationGuard::holdBusinessDate()` (already done inside `lockFor`, `lockRoom` and `lockForPayment`); lock order is property → reservation → room. Single-row settings tables use the `IsSingleRow` trait (unique `singleton` column) for `current()`.
+- Channel sync: Reservation/WorkOrder/RoomType observers call `App\Services\Suitescape\ChannelSync` (queues `PushSyncEvent` after commit); tests fake HTTP with one `Http::fake` whose status is switched via `$this->suitescapeStatus` (later `Http::fake` calls don't override earlier stubs).
+- API: routes in routes/api.php (prefix /api/v1) inside `Route::middleware(['auth:sanctum', 'active', 'throttle:api'])`; module routes add `module:<key>` exactly like web; responses are API Resources under app/Http/Resources with a `data` wrapper; errors under api/* render as JSON automatically. Tests use `bearer($token)` / `Sanctum::actingAs` against `/api/v1/...` in tests/Feature/Api.
+- Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
+
+## 2026-11-28 - US-001
+- Added the JSON API foundation: Sanctum bearer tokens, /api/v1 routing, token create/list/revoke, /me, JSON-only errors, per-user rate limit, per-IP sign-in limit, Scramble OpenAPI docs for managers, README section.
+- Files: bootstrap/app.php, routes/api.php, app/Http/Controllers/Api/V1/{AuthTokenController,MeController}.php, app/Http/Requests/Api/CreateApiTokenRequest.php, app/Http/Resources/{UserResource,TokenResource}.php, app/Http/Requests/Auth/LoginRequest.php, app/Http/Middleware/EnsureUserIsActive.php, app/Providers/AppServiceProvider.php, app/Models/User.php, app/Http/Controllers/StaffController.php, config/{sanctum,scramble}.php, personal_access_tokens migration, composer.json/lock, .env.example, README.md
+- Tests written: 15 tests across 1 file (tests/Feature/Api/AuthTest.php), hand-written
+- **Learnings for future iterations:**
+  - Sign-in logic is shared through `LoginRequest::authenticatedUser()` (validate, not attempt); API code must never call `authenticate()`, which starts a web session.
+  - `EnsureUserIsActive` must branch on `$request->hasSession()`; API requests have no session.
+  - Sanctum `guard => []` means `currentAccessToken()` is always a real PersonalAccessToken in API routes.
+  - The `hashed` cast refuses hashes made with a different cost; write test fixtures with `->toBase()->update()`.
+  - Two runs on one branch break the harness commit gate; finished runs live in .github/harness/archive/.
+---

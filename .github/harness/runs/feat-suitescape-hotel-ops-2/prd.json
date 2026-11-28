@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 2,
+  "project": "Suitescape PH Hotel Operations",
+  "branchName": "feat/suitescape-hotel-ops",
+  "description": "Versioned JSON API (/api/v1, Sanctum bearer tokens) covering every module, with business logic extracted into shared action classes used by both the Inertia web controllers and the API controllers.",
+  "relatedRepos": [],
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "API foundation and token authentication",
+      "description": "As a staff member using an API client, I want to sign in for a token and call `/api/v1` with my role's permissions, so that any future client can use the system securely.",
+      "acceptanceCriteria": [
+        "Laravel Sanctum is installed. `routes/api.php` is registered under the `/api/v1` prefix and uses token auth (`auth:sanctum`) with no session, cookies or CSRF.",
+        "`POST /api/v1/auth/tokens` takes `email`, `password` and `device_name`, and returns a plain-text token plus the user (id, name, email, role, accessible modules). Wrong credentials return 422. A deactivated account returns 422 \"This account has been deactivated.\". It is rate limited like web login: 5 attempts per email and IP.",
+        "`GET /api/v1/auth/tokens` lists the current user's tokens (id, device name, last used, created). `DELETE /api/v1/auth/tokens/current` revokes the calling token, and `DELETE /api/v1/auth/tokens/{id}` revokes one of the user's own tokens.",
+        "`GET /api/v1/me` returns the current user and the shared property info (name, location, business date, timezone).",
+        "API requests from a deactivated user return 401 JSON, and deactivating a staff member deletes all of their tokens.",
+        "The `module:<key>` access rule applies to API routes and returns 403 JSON. Every API error is JSON (401, 403, 404, 405, 422 `{message, errors}`, 429), never an HTML page or a redirect.",
+        "API routes are rate limited (for example, 120 requests per minute per token).",
+        "Scramble generates OpenAPI docs at `/docs/api`, visible to managers only and disabled in production unless enabled by config.",
+        "README documents API auth and where the docs are.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Sanctum 4 + dedoc/scramble installed; routes/api.php under /api/v1 (bootstrap apiPrefix), sanctum guard [] so bearer tokens only. POST auth/tokens (CreateApiTokenRequest extends LoginRequest; shared LoginRequest::authenticatedUser() keeps throttle, deactivation, rehash), token list/revoke, /me. EnsureUserIsActive returns 401 JSON for sessionless requests (alias 'active'); StaffController::deactivate deletes tokens. All api/* errors JSON via shouldRenderJsonWhen. Limits: api 120/min per user, api-sign-in 20/min per IP. Docs at /docs/api behind web+auth+can:viewApiDocs (managers; off in production unless API_DOCS_IN_PRODUCTION). Extras: API sign-in/out/revoke are activity-logged; OpenAPI declares bearer auth. Review: 4 rounds, final clean. Judgement calls left: vendor config stub comments; validate() no longer fires Attempting/Failed events (no listeners); tokens never expire (PRD open question default). No browser criterion in this story. Harness: the finished original run was moved to .github/harness/archive/ so the commit gate sees one run per branch."
+    },
+    {
+      "id": "US-002",
+      "title": "Reservations API with shared reservation actions",
+      "description": "As a receptionist using an API client, I want to list, view, create and edit reservations, so that bookings can be made outside the web app.",
+      "acceptanceCriteria": [
+        "Create and edit logic (guest find-or-create, room lock and availability check, room charge posting, activity log, channel sync) lives in shared action classes. `ReservationController` (web) and the new API controller both call them, and no reservation business logic is left in either controller.",
+        "`GET /api/v1/reservations` returns a paginated list, filterable like the web list (status, date range, search). `GET /api/v1/reservations/calendar?start=Y-m-d` returns the weekly room calendar data. `GET /api/v1/reservations/{id}` returns detail, including room, guest, folio balance and which actions are currently allowed.",
+        "`POST /api/v1/reservations` creates and returns 201. `PUT /api/v1/reservations/{id}` edits. Both use the same validation and conflict messages as the web, as 422 JSON.",
+        "Responses use API Resources: money as integer centavos plus a formatted peso string, dates as Y-m-d, timestamps as ISO-8601.",
+        "Access follows the web: managers and receptionists only. Housekeepers get 403.",
+        "Tests pass, both the existing web reservation tests and new API tests covering permissions, validation and conflicts.",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: the Reservations page still creates and edits bookings"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Stay lifecycle API (check-in, check-out, cancel)",
+      "description": "As a receptionist using an API client, I want to check guests in and out and cancel stays, so that the front desk can run from any client.",
+      "acceptanceCriteria": [
+        "Check-in, check-out and cancel logic (`ReservationGuard::lockFor`, lifecycle blockers, room readiness, folio charge removal on cancel, activity log, channel sync) lives in shared actions used by both `ReservationStayController` and the API.",
+        "`POST /api/v1/reservations/{id}/check-in`, `/check-out` and `/cancel` return the updated reservation. A blocked action returns 422 with the same message as the web (for example \"not on the business date\" or \"balance due\").",
+        "Access matches the web.",
+        "Tests pass, both existing web lifecycle tests and new API tests.",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: check-in, check-out and cancel still work from the reservation detail dialog"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Cashiering and folios API",
+      "description": "As a receptionist using an API client, I want to see folios and record payments, so that payments can be taken from any device.",
+      "acceptanceCriteria": [
+        "Payment recording (property shared lock, balance re-check, folio entry, activity log) lives in a shared action used by both `CashieringController` and the API.",
+        "`GET /api/v1/folios` lists folios like the Cashiering page. `GET /api/v1/folios/{reservation}` returns entries, charges, payments and balance. `POST /api/v1/folios/{reservation}/payments` takes `amount` (centavos) and `method`, returns 201, and rejects overpayment with 422 as the web does.",
+        "Access matches the web.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: recording a payment on the folio page still works"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Housekeeping API",
+      "description": "As a housekeeper using an API client, I want to see my rooms and update their readiness, so that housekeeping can work from a phone.",
+      "acceptanceCriteria": [
+        "Readiness updates and housekeeper assignment live in shared actions used by both `HousekeepingController` and the API, keeping the existing locking and the housekeeper transition rules (own rooms only, Dirty → Cleaning → Clean).",
+        "`GET /api/v1/housekeeping/rooms` returns rooms with readiness and assignee. Housekeepers see what the web shows them. `PUT /api/v1/rooms/{id}/readiness` updates readiness, and `PUT /api/v1/rooms/{id}/housekeeper` assigns a housekeeper (managers only).",
+        "Receptionists can read but get 403 on writes. Housekeepers get 403 on assignment and on rooms not assigned to them.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: the Housekeeping page still updates readiness and assignments"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Maintenance work orders API",
+      "description": "As a manager using an API client, I want to list, open and clear work orders, so that maintenance can be tracked from any client.",
+      "acceptanceCriteria": [
+        "Opening and clearing work orders (property shared lock, room lock, booking conflict check, inventory status sync, activity log, channel sync) lives in shared actions used by both `MaintenanceController` and the API.",
+        "`GET /api/v1/work-orders` lists open and recent work orders. `POST /api/v1/work-orders` opens one (201). `POST /api/v1/work-orders/{id}/clear` clears it. Validation and conflict messages match the web.",
+        "Access matches the web.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: the Maintenance page still opens and clears work orders"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Guest directory API",
+      "description": "As a receptionist using an API client, I want to search, view and edit guests, so that guest records are available outside the web app.",
+      "acceptanceCriteria": [
+        "Guest updates (including the unique-name rule, returned as 422) live in a shared action used by both `GuestController` and the API.",
+        "`GET /api/v1/guests?search=` returns a paginated list. `GET /api/v1/guests/{id}` returns contact details and stay history. `PUT /api/v1/guests/{id}` updates name, email and phone.",
+        "Access matches the web.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: editing a guest on the guest page still works"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Rooms, rates and property settings API",
+      "description": "As a manager using an API client, I want to read rooms and room types, change base rates, and read and update property settings, so that configuration isn't tied to the web app.",
+      "acceptanceCriteria": [
+        "Rate changes and property settings updates (including the locked settings save and channel sync on a rate change) live in shared actions used by both the web controllers and the API.",
+        "`GET /api/v1/rooms` and `GET /api/v1/room-types` return rooms with readiness and inventory status, and types with base rates (centavos). `PUT /api/v1/room-types/{id}/rate` changes the base rate. `GET` and `PUT /api/v1/property` read and update property settings. The business date cannot be changed here.",
+        "Access matches the web.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: editing a rate and saving property settings still work"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Overview, night audit and reports API",
+      "description": "As a manager using an API client, I want the front desk overview, the night audit close and no-show actions, and daily reports, so that end-of-day work can be done from any client.",
+      "acceptanceCriteria": [
+        "The close and no-show logic (property FOR UPDATE, pending arrival and departure blockers, daily report and watermark, inventory sync, channel sync) lives in shared actions used by both `NightAuditController` and the API. The overview and daily summary reuse the existing `FrontDeskOverview` and `DailySummary` services.",
+        "`GET /api/v1/overview` returns KPIs, the queue and needs-attention items. `GET /api/v1/night-audit` returns the business date and its blockers. `POST /api/v1/night-audit/close` takes the reviewed `business_date` and closes it (422 with the same messages when blocked or stale). `POST /api/v1/reservations/{id}/no-show` marks a no-show.",
+        "`GET /api/v1/reports/daily` returns a paginated list of daily reports, `GET /api/v1/reports/daily/{date}` returns one, and a CSV export is available as on the web.",
+        "Access matches the web: overview for managers and receptionists, night audit and reports for managers.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: the night audit close and the reports page still work"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Channel manager API",
+      "description": "As a manager using an API client, I want to manage the Suitescape PH connection, listing mappings and sync activity, so that the channel can be monitored from any client.",
+      "acceptanceCriteria": [
+        "Settings updates (locked save, write-only secrets, production base URL check), listing mapping and sync retry live in shared actions used by both `ChannelManagerController` and the API.",
+        "`GET /api/v1/channel` returns the connection status without secrets (only `api_key_set` and `webhook_secret_set`), the room type mappings, and paginated sync events. `PUT /api/v1/channel/settings`, `PUT /api/v1/room-types/{id}/listing` and `POST /api/v1/sync-events/{id}/retry` work like the web versions.",
+        "Secrets never appear in any API response.",
+        "Managers only.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: the Channel manager page still saves settings, maps listings and retries syncs"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Staff and activity log API",
+      "description": "As a manager using an API client, I want to manage staff accounts and read the activity log, so that administration doesn't require the web app.",
+      "acceptanceCriteria": [
+        "Staff create, role change, deactivate and reactivate (`lockForStaffChange`, the last-active-manager rule, releasing a housekeeper's rooms, activity log) live in shared actions used by both `StaffController` and the API. Deactivation also revokes the user's API tokens.",
+        "`GET /api/v1/staff` and `POST /api/v1/staff` (201) list and create staff. `PUT /api/v1/staff/{id}/role`, `POST /api/v1/staff/{id}/deactivate` and `POST /api/v1/staff/{id}/reactivate` work like the web versions, including the self-change rules.",
+        "`GET /api/v1/activity` returns the paginated activity log with the same date and staff filters as the web, and ignores invalid filters.",
+        "Managers only.",
+        "Tests pass",
+        "Pint, ESLint, Prettier, type check and build pass",
+        "Verify in browser: the Staff page still adds, changes and deactivates staff"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
