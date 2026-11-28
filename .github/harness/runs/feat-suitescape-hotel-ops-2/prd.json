@@ -188,8 +188,8 @@
         "Verify in browser: the Staff page still adds, changes and deactivates staff"
       ],
       "priority": 11,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Staff create/role/deactivate/reactivate moved into app/Actions/Staff/{AddStaffMember,ChangeStaffRole,DeactivateStaffMember,ReactivateStaffMember} (+ StaffGuard::ensureNotSelf); activity log query into App\\Services\\ActivityFeed; shared UpdateStaffRoleRequest, StaffResource, Role::catalog(). Web Staff/ActivityLog controllers and Api\\V1\\StaffController all use them. API: GET/POST /api/v1/staff (201, roles catalog included), PUT /api/v1/staff/{id}/role, POST /api/v1/staff/{id}/deactivate|reactivate (self-change 422, deactivation revokes tokens and unassigns rooms), GET /api/v1/activity (50/page, date in property time zone + user filters, invalid ignored, filters echoed); managers only. README API section updated. Fixed during review: activity endpoint moved from /api/v1/staff/activity to the spec path /api/v1/activity; ActivityFeed reuses QueryDate. Review: 2 rounds, final clean. Judgement calls left: activity entries use an anonymous JsonResource collection; StaffGuard could live on User; no API test for the last-active-manager rule (only reachable concurrently; enforced in the shared actions). Verify in browser not performed automatically (no Playwright agents); check adding, changing and deactivating staff on the Staff page manually or with the harness playwright MCP."
     }
   ]
 }

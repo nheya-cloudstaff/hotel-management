@@ -101,7 +101,7 @@ Channel pushes run as queued jobs, so a queue worker must be running (`composer 
 
 ## JSON API
 
-Every module is being exposed as a versioned JSON API under `/api/v1`, backed by the same business logic as the web pages. The API uses the same roles and permissions as the web app.
+Every module is available as a versioned JSON API under `/api/v1`. The web pages and the API call the same action classes (`app/Actions`), so each rule is written once. The API uses the same roles and permissions as the web app.
 
 Sign in for a personal access token, then send it as a bearer token:
 

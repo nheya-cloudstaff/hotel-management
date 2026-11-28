@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\ReservationStayController;
 use App\Http\Controllers\Api\V1\RoomsRatesController;
+use App\Http\Controllers\Api\V1\StaffController;
 use Illuminate\Support\Facades\Route;
 
 // Registered under /api/v1 (bootstrap/app.php). Bearer tokens only: no session, cookies or CSRF.
@@ -92,5 +93,14 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
         Route::put('channel/settings', [ChannelManagerController::class, 'updateSettings'])->name('channel.settings.update');
         Route::put('room-types/{roomType}/listing', [ChannelManagerController::class, 'updateListing'])->whereNumber('roomType')->name('room-types.listing.update');
         Route::post('sync-events/{syncEvent}/retry', [ChannelManagerController::class, 'retry'])->whereNumber('syncEvent')->name('sync-events.retry');
+    });
+
+    Route::middleware('module:staff')->group(function () {
+        Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
+        Route::post('staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::get('activity', [StaffController::class, 'activity'])->name('activity.index');
+        Route::put('staff/{user}/role', [StaffController::class, 'updateRole'])->whereNumber('user')->name('staff.role');
+        Route::post('staff/{user}/deactivate', [StaffController::class, 'deactivate'])->whereNumber('user')->name('staff.deactivate');
+        Route::post('staff/{user}/reactivate', [StaffController::class, 'reactivate'])->whereNumber('user')->name('staff.reactivate');
     });
 });

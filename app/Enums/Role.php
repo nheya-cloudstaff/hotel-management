@@ -32,6 +32,20 @@ enum Role: string
     }
 
     /**
+     * Every role with its label and what it can open, for the staff access table.
+     *
+     * @return list<array{value: string, label: string, access: string}>
+     */
+    public static function catalog(): array
+    {
+        return array_map(fn (self $role) => [
+            'value' => $role->value,
+            'label' => $role->label(),
+            'access' => $role->accessDescription(),
+        ], self::cases());
+    }
+
+    /**
      * @return list<Module>
      */
     public function modules(): array

@@ -123,3 +123,12 @@
   - The queue worker already reports the exception that fails a job; don't report() it again in `failed()`.
   - To nest a paginated collection inside a larger payload, use `XResource::collection($page)->response($request)->getData(true)`.
 ---
+
+## 2026-11-28 - US-011
+- Staff and activity log API backed by shared Staff actions and an ActivityFeed service used by the web Staff/ActivityLog controllers too.
+- Files: app/Actions/Staff/{AddStaffMember,ChangeStaffRole,DeactivateStaffMember,ReactivateStaffMember,StaffGuard}.php, app/Services/ActivityFeed.php, app/Http/Requests/UpdateStaffRoleRequest.php, app/Http/Resources/StaffResource.php, app/Enums/Role.php (catalog), app/Http/Controllers/{StaffController,ActivityLogController}.php, app/Http/Controllers/Api/V1/StaffController.php, routes/api.php, README.md
+- Tests written: 23 tests across 1 file (tests/Feature/Api/StaffApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - Check endpoint paths against the PRD criteria, not only the agreed seams; mirroring the web route can drift from the spec.
+  - `JsonResource::collection($paginator)->additional([...])` works for paginated plain arrays when no named resource exists.
+---
