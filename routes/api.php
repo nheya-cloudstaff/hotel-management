@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CashieringController;
+use App\Http\Controllers\Api\V1\GuestController;
 use App\Http\Controllers\Api\V1\HousekeepingController;
 use App\Http\Controllers\Api\V1\MaintenanceController;
 use App\Http\Controllers\Api\V1\MeController;
@@ -47,5 +48,11 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
         Route::get('work-orders', [MaintenanceController::class, 'index'])->name('work-orders.index');
         Route::post('work-orders', [MaintenanceController::class, 'store'])->name('work-orders.store');
         Route::post('work-orders/{workOrder}/clear', [MaintenanceController::class, 'clear'])->whereNumber('workOrder')->name('work-orders.clear');
+    });
+
+    Route::middleware('module:guests')->group(function () {
+        Route::get('guests', [GuestController::class, 'index'])->name('guests.index');
+        Route::get('guests/{guest}', [GuestController::class, 'show'])->whereNumber('guest')->name('guests.show');
+        Route::put('guests/{guest}', [GuestController::class, 'update'])->whereNumber('guest')->name('guests.update');
     });
 });

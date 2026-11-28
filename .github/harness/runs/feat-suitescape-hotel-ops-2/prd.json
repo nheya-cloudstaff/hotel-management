@@ -121,8 +121,8 @@
         "Verify in browser: editing a guest on the guest page still works"
       ],
       "priority": 7,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Guest update moved into app/Actions/Guests/UpdateGuest (now locks the guest row and updates the locked copy, ATTEMPTS, unique-name race → 422, logs only on change with '(formerly …)' on rename); web and Api\\V1 GuestController both call it. GuestResource/GuestDetailResource shared (web via resolve()); Guest::scopeDirectory + loadStayHistory. API: GET /api/v1/guests?search= (25/page, case-insensitive, literal % and _), GET /api/v1/guests/{id}, PUT /api/v1/guests/{id}; managers and receptionists only. Review: 1 round, clean. Judgement calls left: scopeDirectory bundles eager load + filter + order (shared by both callers); search trimming duplicated in web (private helper) and API (inline); redundant ternary in the housekeeper API test; the UniqueConstraintViolation race path has no test. Verify in browser not performed automatically (no Playwright agents); check editing a guest on the guest page manually or with the harness playwright MCP."
     },
     {
       "id": "US-008",

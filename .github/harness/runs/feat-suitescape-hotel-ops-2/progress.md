@@ -85,3 +85,12 @@
   - When the web page shows a subset of the API resource, resolve the resource and `Arr::except` the extra keys so the page props stay identical.
   - An ordering-only scope is fine when two callers share the exact ordering (e.g. open work orders first).
 ---
+
+## 2026-11-28 - US-007
+- Guest directory API (search, detail, update) backed by a shared UpdateGuest action used by the web GuestController too.
+- Files: app/Actions/Guests/UpdateGuest.php, app/Http/Controllers/GuestController.php, app/Http/Controllers/Api/V1/GuestController.php, app/Http/Resources/{GuestResource,GuestDetailResource}.php, app/Models/Guest.php (scopeDirectory, loadStayHistory), routes/api.php
+- Tests written: 15 tests across 1 file (tests/Feature/Api/GuestsApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - Catch `UniqueConstraintViolationException` around `DB::transaction(..., ATTEMPTS)`: Laravel rolls back and rethrows it without retrying (only deadlocks/lock waits retry).
+  - A web page and the API sharing an identical query can share a scope that bundles eager loads, filter and order.
+---
