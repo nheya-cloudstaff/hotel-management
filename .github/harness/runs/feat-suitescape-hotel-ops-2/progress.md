@@ -103,3 +103,13 @@
   - Fields absent from a FormRequest's rules are dropped by `validated()`, which is how read-only fields like business_date stay unwritable.
   - Observer-triggered channel sync works inside transactions because ChannelSync dispatches after commit and the job re-reads current values.
 ---
+
+## 2026-11-28 - US-009
+- Overview, night audit (close, no-show) and daily reports API backed by shared CloseBusinessDate/MarkNoShow actions and NightAudit/DailyReports services used by the web controllers too.
+- Files: app/Actions/NightAudit/{CloseBusinessDate,MarkNoShow}.php, app/Services/{NightAudit,DailyReports}.php, app/Http/Controllers/{NightAuditController,ReportController}.php, app/Http/Controllers/Api/V1/{OverviewController,NightAuditController,ReportController}.php, app/Http/Resources/DailyReportResource.php, routes/api.php
+- Tests written: 21 tests across 1 file (tests/Feature/Api/NightAuditApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - When a response describes state an action just wrote, derive it from the action's result rather than re-reading after commit (another writer may land in between).
+  - File downloads shared by web and API belong in a service method returning the StreamedResponse; assert parity with `streamedContent()`.
+  - There is no SyncEvent factory; create rows with `SyncEvent::create([...event, room_type_id, status])`.
+---

@@ -6,7 +6,10 @@ use App\Http\Controllers\Api\V1\GuestController;
 use App\Http\Controllers\Api\V1\HousekeepingController;
 use App\Http\Controllers\Api\V1\MaintenanceController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\NightAuditController;
+use App\Http\Controllers\Api\V1\OverviewController;
 use App\Http\Controllers\Api\V1\PropertySettingsController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\ReservationStayController;
 use App\Http\Controllers\Api\V1\RoomsRatesController;
@@ -67,5 +70,19 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
     Route::middleware('module:property-settings')->group(function () {
         Route::get('property', [PropertySettingsController::class, 'show'])->name('property.show');
         Route::put('property', [PropertySettingsController::class, 'update'])->name('property.update');
+    });
+
+    Route::get('overview', OverviewController::class)->middleware('module:overview')->name('overview');
+
+    Route::middleware('module:night-audit')->group(function () {
+        Route::get('night-audit', [NightAuditController::class, 'index'])->name('night-audit.index');
+        Route::post('night-audit/close', [NightAuditController::class, 'close'])->name('night-audit.close');
+        Route::post('reservations/{reservation}/no-show', [NightAuditController::class, 'noShow'])->whereNumber('reservation')->name('reservations.no-show');
+    });
+
+    Route::middleware('module:reports')->group(function () {
+        Route::get('reports/daily', [ReportController::class, 'index'])->name('reports.daily.index');
+        Route::get('reports/daily/{date}', [ReportController::class, 'show'])->name('reports.daily.show');
+        Route::get('reports/daily/{date}/export', [ReportController::class, 'export'])->name('reports.daily.export');
     });
 });

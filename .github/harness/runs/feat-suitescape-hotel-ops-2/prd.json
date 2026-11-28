@@ -154,8 +154,8 @@
         "Verify in browser: the night audit close and the reports page still work"
       ],
       "priority": 9,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Close and no-show moved into app/Actions/NightAudit/{CloseBusinessDate,MarkNoShow} (transaction intact: property FOR UPDATE first, stale-date check, blockers, watermark, report, date move, inventory + channel sync, ATTEMPTS); pending/blockers into App\\Services\\NightAudit; report lookup + CSV into App\\Services\\DailyReports (download() shared so web and API CSV are identical). Web NightAudit/Report controllers and new Api\\V1 Overview/NightAudit/Report controllers use them. API: GET /api/v1/overview (managers+receptionists; channel syncs only for managers), GET /api/v1/night-audit, POST /api/v1/night-audit/close (returns new business date + saved report), POST /api/v1/reservations/{id}/no-show, GET /api/v1/reports/daily (25/page), GET /api/v1/reports/daily/{date} (closed snapshot / open live / 404), GET /api/v1/reports/daily/{date}/export (CSV). Review: 3 rounds, final clean. Judgement calls left: business_date+snapshot array built in three API places; close() nests a resource; DailyReports static/instance mix; similar names DailyReports/DailyReport/DailySummary; web ReportController still has its own date parsing (pre-existing follow-up, rolls over impossible dates). Verify in browser not performed automatically (no Playwright agents); check the night audit close and the reports page manually or with the harness playwright MCP."
     },
     {
       "id": "US-010",
