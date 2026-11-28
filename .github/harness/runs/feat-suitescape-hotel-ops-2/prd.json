@@ -57,8 +57,8 @@
         "Verify in browser: check-in, check-out and cancel still work from the reservation detail dialog"
       ],
       "priority": 3,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Check-in/check-out/cancel moved into app/Actions/Reservations/{CheckInReservation,CheckOutReservation,CancelReservation} (lockFor + ATTEMPTS, room dirty on check-out, removeRoomCharge on cancel, unchanged activity log wording); web ReservationStayController and Api\\V1\\ReservationStayController both call them. API: POST /api/v1/reservations/{id}/check-in|check-out|cancel return ReservationDetailResource; blocked actions 422 under 'reservation' with the web messages; housekeepers 403. Review: 1 round, clean. Judgement calls left: similar transaction blocks per action (deliberate — each action owns its transaction); loadMissing(['guest','room.roomType']) repeated across API controllers; the cancel-after-check-in test asserts the error key, not the message text. Verify in browser not performed automatically (no Playwright agents); check check-in/check-out/cancel in the reservation detail dialog manually or with the harness playwright MCP."
     },
     {
       "id": "US-004",

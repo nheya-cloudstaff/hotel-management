@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ReservationController;
+use App\Http\Controllers\Api\V1\ReservationStayController;
 use Illuminate\Support\Facades\Route;
 
 // Registered under /api/v1 (bootstrap/app.php). Bearer tokens only: no session, cookies or CSRF.
@@ -22,5 +23,8 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
         Route::get('reservations/calendar', [ReservationController::class, 'calendar'])->name('reservations.calendar');
         Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
         Route::put('reservations/{reservation}', [ReservationController::class, 'update'])->whereNumber('reservation')->name('reservations.update');
+        Route::post('reservations/{reservation}/check-in', [ReservationStayController::class, 'checkIn'])->whereNumber('reservation')->name('reservations.check-in');
+        Route::post('reservations/{reservation}/check-out', [ReservationStayController::class, 'checkOut'])->whereNumber('reservation')->name('reservations.check-out');
+        Route::post('reservations/{reservation}/cancel', [ReservationStayController::class, 'cancel'])->whereNumber('reservation')->name('reservations.cancel');
     });
 });

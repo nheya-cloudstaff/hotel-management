@@ -45,3 +45,13 @@
   - Web pages can reuse an API Resource via `(new XResource($model))->resolve()` and reshape the few keys the page expects, keeping one source of rules.
   - Register literal routes (e.g. `reservations/calendar`) before `<built-in function id>` routes and constrain ids with `whereNumber`.
 ---
+
+## 2026-11-28 - US-003
+- Stay lifecycle API (check-in, check-out, cancel) backed by shared actions used by the web ReservationStayController too.
+- Files: app/Actions/Reservations/{CheckInReservation,CheckOutReservation,CancelReservation}.php, app/Http/Controllers/ReservationStayController.php, app/Http/Controllers/Api/V1/ReservationStayController.php, routes/api.php
+- Tests written: 12 tests across 1 file (tests/Feature/Api/ReservationStayApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - Folio payments are stored as positive amounts; balance() = room charges − payments.
+  - A fixture created after enabling the channel queues its own sync event; enable the channel after creating fixtures when counting SyncEvents.
+  - After check-in with an unpaid folio, `actions` is empty and `check_out_blocked` explains the balance due.
+---
