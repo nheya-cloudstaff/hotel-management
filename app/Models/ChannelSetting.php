@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\IsSingleRow;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ChannelSetting extends Model
 {
+    use IsSingleRow;
+
     protected $fillable = [
         'base_url',
         'api_key',
@@ -31,9 +34,12 @@ class ChannelSetting extends Model
         ];
     }
 
-    public static function current(): self
+    /**
+     * @return array<string, mixed>
+     */
+    protected static function newRowAttributes(): array
     {
-        return self::query()->firstOrCreate([], ['enabled' => false]);
+        return ['enabled' => false];
     }
 
     public function isActive(): bool

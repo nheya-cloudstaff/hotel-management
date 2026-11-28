@@ -50,8 +50,7 @@ class InboundReservationProcessor
         } catch (InboundConflict $conflict) {
             return $this->fail($event, $conflict->getMessage());
         } catch (UniqueConstraintViolationException $e) {
-            // Only a created event whose reservation now exists is a duplicate; any other unique clash (e.g. a guest
-            // name created by a concurrent event) means nothing was applied, so it must stay retryable.
+            // Only a created event whose reservation now exists is a duplicate; any other unique clash means nothing was applied, so it must stay retryable.
             if ($event->event === SyncEventType::ReservationCreated
                 && Reservation::where('external_reference', $data['external_reference'])->exists()) {
                 $event->update(['status' => SyncStatus::Synced, 'last_error' => null, 'synced_at' => now()]);
@@ -87,7 +86,7 @@ class InboundReservationProcessor
 
         $room = $this->freeRoom($this->roomType($data['listing_id']), $data);
 
-        $reservation = Guest::firstOrCreate(['name' => $data['guest_name']])->reservations()->create([
+        $reservation = Guest::findOrCreateByName($data['guest_name'])->reservations()->create([
             'room_id' => $room->id,
             'check_in' => $data['check_in'],
             'check_out' => $data['check_out'],
@@ -118,7 +117,7 @@ class InboundReservationProcessor
         $room = $this->freeRoom($this->roomType($data['listing_id']), $data, $reservation);
 
         $reservation->update([
-            'guest_id' => Guest::firstOrCreate(['name' => $data['guest_name']])->id,
+            'guest_id' => Guest::findOrCreateByName($data['guest_name'])->id,
             'room_id' => $room->id,
             'check_in' => $data['check_in'],
             'check_out' => $data['check_out'],
@@ -200,9 +199,12 @@ class InboundReservationProcessor
 
     /**
      * The reservation's id, locked FOR UPDATE as the transaction's first read of it (no stale snapshot).
+     * The property row is share-locked before it, keeping the property → reservation → room lock order.
      */
     private function lockedId(string $externalReference): int
     {
+        $this->guard->holdBusinessDate();
+
         return Reservation::where('external_reference', $externalReference)->lockForUpdate()->value('id')
             ?? throw new InboundConflict("Reservation {$externalReference} is not known.");
     }

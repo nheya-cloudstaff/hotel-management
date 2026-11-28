@@ -45,12 +45,18 @@ class MaintenanceController extends Controller
     public function store(StoreWorkOrderRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $businessDate = Property::current()->business_date->toImmutable();
         $through = isset($data['out_of_service_through']) ? CarbonImmutable::parse($data['out_of_service_through']) : null;
 
-        $order = DB::transaction(function () use ($request, $data, $businessDate, $through) {
+        $order = DB::transaction(function () use ($request, $data, $through) {
+            // Shared-lock the property row first (same order as the night audit close), so the work order never
+            // starts on a business date that a concurrent close is moving past.
+            $businessDate = app(ReservationGuard::class)->holdBusinessDate()->toImmutable();
             // Bookings lock the room row too, so a new stay cannot slip into the period while we check.
             $room = Room::lockForUpdate()->findOrFail($data['room_id']);
+
+            if ($through?->lt($businessDate)) {
+                throw ValidationException::withMessages(['out_of_service_through' => StoreWorkOrderRequest::BEFORE_BUSINESS_DATE]);
+            }
 
             if ($through) {
                 $this->ensureNoBookings($room, $businessDate, $through);
@@ -81,6 +87,7 @@ class MaintenanceController extends Controller
     public function clear(Request $request, WorkOrder $workOrder): RedirectResponse
     {
         DB::transaction(function () use ($request, $workOrder) {
+            $businessDate = app(ReservationGuard::class)->holdBusinessDate();
             $room = Room::lockForUpdate()->findOrFail($workOrder->room_id);
             $order = WorkOrder::lockForUpdate()->findOrFail($workOrder->id);
 
@@ -89,7 +96,7 @@ class MaintenanceController extends Controller
             }
 
             $order->update(['closed_at' => now(), 'closed_by' => $request->user()->id]);
-            $room->syncInventoryStatus(Property::current()->business_date);
+            $room->syncInventoryStatus($businessDate);
         }, ReservationGuard::ATTEMPTS);
 
         ActivityLog::record($request->user(), "{$request->user()->name} cleared the repair on room {$workOrder->room->number}: {$workOrder->description}.");

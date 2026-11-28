@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\IsSingleRow;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 class Property extends Model
 {
     /** @use HasFactory<PropertyFactory> */
-    use HasFactory;
+    use HasFactory, IsSingleRow;
 
     public const DEFAULTS = [
         'name' => 'Harborlight Hotel',
@@ -46,11 +47,11 @@ class Property extends Model
         ];
     }
 
-    public static function current(): self
+    /**
+     * @return array<string, mixed>
+     */
+    protected static function newRowAttributes(): array
     {
-        return self::query()->firstOrCreate([], [
-            ...self::DEFAULTS,
-            'business_date' => now(self::DEFAULTS['timezone'])->toDateString(),
-        ]);
+        return [...self::DEFAULTS, 'business_date' => now(self::DEFAULTS['timezone'])->toDateString()];
     }
 }

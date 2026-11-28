@@ -1,26 +1,48 @@
-.playwright-mcp/
-.DS_Store
+# Environment and secrets
 .env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.fleet
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/bootstrap/ssr
+.env.*
+!.env.example
+auth.json
+/storage/*.key
+
+# Dependencies and build output
 /node_modules
+/vendor
+/bootstrap/ssr
 /public/build
 /public/hot
 /public/storage
-/storage/*.key
+
+# Laravel runtime
 /storage/pail
-/vendor
-auth.json
+/storage/debugbar
+*.log
+
+# Testing and tooling caches
+.phpunit.result.cache
+/.phpunit.cache
+/coverage
+.php-cs-fixer.cache
+.eslintcache
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
+.playwright-mcp/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Editors and OS
+.phpactor.json
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+.DS_Store
+Thumbs.db
+
+# Vagrant / Homestead
 Homestead.json
 Homestead.yaml
-npm-debug.log
-yarn-error.log

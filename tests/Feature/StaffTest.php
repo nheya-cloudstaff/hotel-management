@@ -81,7 +81,7 @@ test('a manager cannot demote or deactivate themselves', function () {
         ->and(ActivityLog::count())->toBe(0);
 });
 
-test('the last active manager cannot be demoted, deactivated or deleted', function () {
+test('managers can demote or deactivate other managers, and a demoted manager loses staff access', function () {
     $other = User::factory()->create(['role' => Role::Manager, 'name' => 'Second Manager']);
 
     $this->put("/staff/{$other->id}/role", ['role' => 'receptionist'])->assertSessionHasNoErrors();
@@ -90,9 +90,7 @@ test('the last active manager cannot be demoted, deactivated or deleted', functi
 
     $third = User::factory()->create(['role' => Role::Manager]);
     $this->actingAs($third)->post("/staff/{$this->manager->id}/deactivate")->assertSessionHasNoErrors();
-    $this->actingAs($third)->delete('/settings/profile', ['password' => 'password'])->assertSessionHasErrors('staff');
-
-    expect($third->fresh())->not->toBeNull();
+    expect($this->manager->fresh()->deactivated_at)->not->toBeNull();
 });
 
 test('an impossible date filter is ignored', function () {

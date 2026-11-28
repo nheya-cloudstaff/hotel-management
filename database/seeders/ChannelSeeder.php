@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\ChannelSetting;
 use App\Models\RoomType;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class ChannelSeeder extends Seeder
 {
@@ -16,7 +17,8 @@ class ChannelSeeder extends Seeder
         ChannelSetting::current()->update([
             'base_url' => rtrim(config('app.url'), '/').'/fake-suitescape',
             'api_key' => 'local-dev-key',
-            'webhook_secret' => 'local-dev-webhook-secret',
+            // Random per install, so no published secret can sign webhooks. suitescape:send-sample reads it back.
+            'webhook_secret' => Str::random(40),
             'enabled' => true,
         ]);
 

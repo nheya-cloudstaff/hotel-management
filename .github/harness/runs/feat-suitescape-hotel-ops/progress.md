@@ -10,13 +10,13 @@
 - Room availability: use `Reservation::overlapping($roomId, $checkIn, $checkOut)` (or `holdingNights($in, $out)` across all rooms) (nights are [check_in, check_out); cancelled/no-show excluded) and reject out-of-service rooms; validation lives in the FormRequest `after()` hook with errors on `room_id`.
 - Status badges use `StatusPill` + a `Record<Status, StatusStyle>` map (resources/js/components/status-pill.tsx).
 - The weekly calendar comes from `App\Services\RoomCalendar::week($request->query('start'))` and renders with `<RoomCalendar calendar={...} />`; shared reservation labels/styles/date formatters live in resources/js/lib/reservations.ts.
-- Guest names are unique (DB index); find-or-create guests with `Guest::firstOrCreate(['name' => ...])` and escape LIKE terms (see `Guest::scopeNameContains`).
+- Guest names are unique (DB index); inside booking transactions find-or-create guests with `Guest::findOrCreateByName()` (locking read; plain `firstOrCreate` fails under concurrency) and escape LIKE terms (see `Guest::scopeNameContains`).
 - Treat query-string input as untrusted (it can be an array); guard types before parsing.
 - Reservation lifecycle rules live on the model (`allowedActions()`, `checkInBlocker()`); writes that change a stay or a room's nights run in `DB::transaction(..., ReservationGuard::ATTEMPTS)` and re-check via `ReservationGuard::lockFor()` / `lockRoom()` (reservation lock before room).
 - Shared money formatters: `formatPeso(centavos)` in resources/js/lib/money.ts and `App\Support\Money::peso($centavos)` for logs/messages.
 - Lifecycle rules: `Reservation::blocker($action, $businessDate)` returns the reason an action is blocked (status via `ReservationAction::requiredStatus()`, then action-specific checks); `allowedActions()`/`allows()` derive from it.
 - Folio: anything that creates or changes a stay's nights/room must call `$reservation->postRoomCharge()` (cancel calls `removeRoomCharge()`); read totals with `balance()` or the `withFolioTotals()` scope.
-- The night audit close locks the property row (FOR UPDATE) first; anything that must not straddle a close (e.g. payments) takes a shared lock on the property row before writing.
+- The night audit close locks the property row (FOR UPDATE) first; anything that must not straddle a close takes a shared lock on the property row first via `ReservationGuard::holdBusinessDate()` (already done inside `lockFor`, `lockRoom` and `lockForPayment`); lock order is property → reservation → room. Single-row settings tables use the `IsSingleRow` trait (unique `singleton` column) for `current()`.
 - Channel sync: Reservation/WorkOrder/RoomType observers call `App\Services\Suitescape\ChannelSync` (queues `PushSyncEvent` after commit); tests fake HTTP with one `Http::fake` whose status is switched via `$this->suitescapeStatus` (later `Http::fake` calls don't override earlier stubs).
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 

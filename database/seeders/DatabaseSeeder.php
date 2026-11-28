@@ -6,11 +6,17 @@ use App\Enums\Role;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Sample accounts use the published password "password"; never create them on a live site.
+        if (app()->isProduction()) {
+            throw new RuntimeException('The sample data seeder must not run in production.');
+        }
+
         Property::current();
 
         User::factory()->create([

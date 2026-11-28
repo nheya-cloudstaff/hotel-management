@@ -94,16 +94,16 @@ class User extends Authenticatable
 
     /**
      * Fail if taking $current (locked via lockForStaffChange) out of the manager role, with a new non-manager
-     * role or null for deactivating or deleting, would leave no active manager.
+     * role or null for deactivating, would leave no active manager.
      */
-    public static function ensureManagerRemains(self $current, ?Role $newRole, string $message = 'At least one active manager must remain.'): void
+    public static function ensureManagerRemains(self $current, ?Role $newRole): void
     {
         if ($current->role !== Role::Manager || $newRole === Role::Manager) {
             return;
         }
 
         if (self::active()->where('role', Role::Manager)->whereKeyNot($current->id)->doesntExist()) {
-            throw ValidationException::withMessages(['staff' => $message]);
+            throw ValidationException::withMessages(['staff' => 'At least one active manager must remain.']);
         }
     }
 }

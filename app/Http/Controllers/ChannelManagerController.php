@@ -9,6 +9,7 @@ use App\Models\ActivityLog;
 use App\Models\ChannelSetting;
 use App\Models\RoomType;
 use App\Models\SyncEvent;
+use App\Services\ReservationGuard;
 use App\Services\Suitescape\ChannelSync;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -68,9 +69,12 @@ class ChannelManagerController extends Controller
             }
         }
 
-        $settings = ChannelSetting::current();
-        $settings->forgetUndecryptableSecrets();
-        $settings->update($changes);
+        // Locked, so a concurrent save can't leave a mix of two managers' forms (update() only writes dirty fields).
+        DB::transaction(function () use ($changes) {
+            $settings = ChannelSetting::query()->lockForUpdate()->firstOrFail();
+            $settings->forgetUndecryptableSecrets();
+            $settings->update($changes);
+        }, ReservationGuard::ATTEMPTS);
 
         ActivityLog::record($request->user(), "{$request->user()->name} updated the Suitescape PH channel settings.");
 

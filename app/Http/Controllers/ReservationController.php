@@ -120,7 +120,7 @@ class ReservationController extends Controller
 
         $reservation = DB::transaction(function () use ($guard, $data) {
             $guard->lockRoom($data['room_id'], $data['check_in'], $data['check_out']);
-            $guest = Guest::firstOrCreate(['name' => $data['guest_name']]);
+            $guest = Guest::findOrCreateByName($data['guest_name']);
 
             $reservation = $guest->reservations()->create([
                 'room_id' => $data['room_id'],

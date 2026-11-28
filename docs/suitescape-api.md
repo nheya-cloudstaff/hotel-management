@@ -8,7 +8,7 @@ It covers both directions: pushes from the hotel to Suitescape PH ([outbound](#r
 
 | Setting | Where | Notes |
 |---|---|---|
-| Base URL | Channel manager → Connection | Every path below is relative to it, e.g. `https://api.suitescape.ph`. |
+| Base URL | Channel manager → Connection | Every path below is relative to it, e.g. `https://api.suitescape.ph`. In production it must use HTTPS and resolve to a public address, and redirects are not followed. |
 | API key | Channel manager → Connection | Stored encrypted. Sent as a bearer token. |
 | Webhook secret | Channel manager → Connection | Stored encrypted. Used to verify inbound webhooks (US-014). |
 | Enabled | Channel manager → Connection | While it is off, nothing is pushed. |

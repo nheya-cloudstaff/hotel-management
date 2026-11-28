@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\ChannelSetting;
+use App\Support\PublicUrl;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -31,6 +32,12 @@ class UpdateChannelSettingsRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
+                $baseUrl = $this->input('base_url');
+
+                if (app()->isProduction() && filled($baseUrl) && ! $validator->errors()->has('base_url') && ! PublicUrl::isPublic($baseUrl)) {
+                    $validator->errors()->add('base_url', 'The base URL must use HTTPS and point to a public address.');
+                }
+
                 if (! $this->boolean('enabled')) {
                     return;
                 }

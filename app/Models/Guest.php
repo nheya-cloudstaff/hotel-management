@@ -31,6 +31,16 @@ class Guest extends Model
     }
 
     /**
+     * Find the guest by name or create them, inside a transaction. The locking read sees rows other transactions
+     * committed (firstOrCreate's plain read would not), and two concurrent creators of the same new name deadlock
+     * on the gap lock instead of hitting the unique index, so the transaction retry finds the committed guest.
+     */
+    public static function findOrCreateByName(string $name): self
+    {
+        return self::where('name', $name)->lockForUpdate()->first() ?? self::create(['name' => $name]);
+    }
+
+    /**
      * Guests whose name contains the term (case-insensitive; % and _ match literally).
      *
      * @param  Builder<self>  $query
