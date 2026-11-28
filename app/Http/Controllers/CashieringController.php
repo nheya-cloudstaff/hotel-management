@@ -2,17 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\FolioEntryType;
+use App\Actions\Cashiering\RecordPayment;
 use App\Enums\PaymentMethod;
 use App\Enums\ReservationStatus;
 use App\Http\Requests\StorePaymentRequest;
-use App\Models\ActivityLog;
 use App\Models\FolioEntry;
 use App\Models\Reservation;
-use App\Services\ReservationGuard;
-use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -61,34 +57,15 @@ class CashieringController extends Controller
         ]);
     }
 
-    public function storePayment(StorePaymentRequest $request, ReservationGuard $guard, Reservation $reservation): RedirectResponse
+    public function storePayment(StorePaymentRequest $request, RecordPayment $recordPayment, Reservation $reservation): RedirectResponse
     {
-        $amount = $request->centavos();
-        $method = PaymentMethod::from($request->validated('method'));
-
-        $reservation = DB::transaction(function () use ($guard, $reservation, $request, $amount, $method) {
-            $locked = $guard->lockForPayment($reservation, $amount);
-
-            $locked->folioEntries()->create([
-                'type' => FolioEntryType::Payment,
-                'description' => "{$method->label()} payment",
-                'amount' => $amount,
-                'method' => $method,
-                'reference' => $request->validated('reference'),
-                'user_id' => $request->user()->id,
-            ]);
-
-            return $locked;
-        }, ReservationGuard::ATTEMPTS);
-
-        ActivityLog::record($request->user(), sprintf(
-            '%s recorded a %s %s payment for %s (room %s).',
-            $request->user()->name,
-            Money::peso($amount),
-            $method->label(),
-            $reservation->guest->name,
-            $reservation->room->number,
-        ));
+        $recordPayment->handle(
+            $request->user(),
+            $reservation,
+            $request->centavos(),
+            PaymentMethod::from($request->validated('method')),
+            $request->validated('reference'),
+        );
 
         return back();
     }

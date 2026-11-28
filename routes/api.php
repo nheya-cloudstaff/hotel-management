@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\CashieringController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\ReservationStayController;
@@ -26,5 +27,11 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
         Route::post('reservations/{reservation}/check-in', [ReservationStayController::class, 'checkIn'])->whereNumber('reservation')->name('reservations.check-in');
         Route::post('reservations/{reservation}/check-out', [ReservationStayController::class, 'checkOut'])->whereNumber('reservation')->name('reservations.check-out');
         Route::post('reservations/{reservation}/cancel', [ReservationStayController::class, 'cancel'])->whereNumber('reservation')->name('reservations.cancel');
+    });
+
+    Route::middleware('module:cashiering')->group(function () {
+        Route::get('folios', [CashieringController::class, 'index'])->name('folios.index');
+        Route::get('folios/{reservation}', [CashieringController::class, 'show'])->whereNumber('reservation')->name('folios.show');
+        Route::post('folios/{reservation}/payments', [CashieringController::class, 'storePayment'])->whereNumber('reservation')->name('folios.payments.store');
     });
 });

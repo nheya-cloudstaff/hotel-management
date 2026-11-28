@@ -19,7 +19,8 @@
 - The night audit close locks the property row (FOR UPDATE) first; anything that must not straddle a close takes a shared lock on the property row first via `ReservationGuard::holdBusinessDate()` (already done inside `lockFor`, `lockRoom` and `lockForPayment`); lock order is property → reservation → room. Single-row settings tables use the `IsSingleRow` trait (unique `singleton` column) for `current()`.
 - Channel sync: Reservation/WorkOrder/RoomType observers call `App\Services\Suitescape\ChannelSync` (queues `PushSyncEvent` after commit); tests fake HTTP with one `Http::fake` whose status is switched via `$this->suitescapeStatus` (later `Http::fake` calls don't override earlier stubs).
 - API: routes in routes/api.php (prefix /api/v1) inside `Route::middleware(['auth:sanctum', 'active', 'throttle:api'])`; module routes add `module:<key>` exactly like web; responses are API Resources under app/Http/Resources with a `data` wrapper; errors under api/* render as JSON automatically. Tests use `bearer($token)` / `Sanctum::actingAs` against `/api/v1/...` in tests/Feature/Api.
-- Shared business logic lives in `app/Actions/<Module>/<Verb><Noun>` classes with `handle(User $actor, ...)`; they own the transaction, locking and `ActivityLog::record`, and both the web (Inertia) and Api\V1 controllers only validate (same FormRequest), call `handle()`, and shape the response.
+- Shared business logic lives in `app/Actions/<Module>/<Verb><Noun>` classes with `handle(User $actor, ...)`; they own the transaction, locking and `ActivityLog::record`, and both the web (Inertia) and Api\V1 controllers only validate (same FormRequest, or an Api\ subclass when the input unit differs, e.g. centavos vs pesos), call `handle()`, and shape the response.
+- API money is `App\Support\Money::json($centavos)` → `{amount, formatted}`; API amounts in requests are integer centavos.
 - Parse Y-m-d query input with `App\Support\QueryDate::parse()` (handles arrays and rolled-over dates like 2026-02-31).
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
@@ -54,4 +55,13 @@
   - Folio payments are stored as positive amounts; balance() = room charges − payments.
   - A fixture created after enabling the channel queues its own sync event; enable the channel after creating fixtures when counting SyncEvents.
   - After check-in with an unpaid folio, `actions` is empty and `check_out_blocked` explains the balance due.
+---
+
+## 2026-11-28 - US-004
+- Cashiering API (folio list, folio detail, record payment) backed by a shared RecordPayment action used by the web CashieringController too.
+- Files: app/Actions/Cashiering/RecordPayment.php, app/Http/Controllers/CashieringController.php, app/Http/Controllers/Api/V1/CashieringController.php, app/Http/Requests/Api/StoreApiPaymentRequest.php, app/Http/Resources/{FolioResource,FolioDetailResource,ReservationDetailResource}.php, app/Support/Money.php, routes/api.php
+- Tests written: 13 tests across 1 file (tests/Feature/Api/CashieringApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - Folio totals come from `withFolioTotals()` (lists) / `loadFolioTotals()` (single) as `charges`/`payments` attributes; FolioResource expects them loaded.
+  - Laravel's `integer` rule rejects 100.5, so it is the right guard for centavo inputs.
 ---

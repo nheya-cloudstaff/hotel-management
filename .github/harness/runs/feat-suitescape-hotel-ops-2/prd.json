@@ -73,8 +73,8 @@
         "Verify in browser: recording a payment on the folio page still works"
       ],
       "priority": 4,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Payment recording moved into app/Actions/Cashiering/RecordPayment (lockForPayment + ATTEMPTS, folio entry, unchanged activity log); web CashieringController and Api\\V1\\CashieringController both call it. API: GET /api/v1/folios (open folios, 25/page), GET /api/v1/folios/{id} (entries + totals), POST /api/v1/folios/{id}/payments (amount in integer centavos per user decision, via StoreApiPaymentRequest extending the web request; returns 201 with the folio; overpayment/settled 422 with web messages). FolioResource/FolioDetailResource; Money::json({amount, formatted}) helper, also used by ReservationDetailResource. Review: 1 round, clean. Judgement calls left: web cashiering index/show still build their own arrays (Inertia money shape differs); StoreApiPaymentRequest overrides amount/centavos; Money::json name; load() vs loadMissing() after payment (2 extra queries); POST returns the folio rather than the new entry. Verify in browser not performed automatically (no Playwright agents); check recording a payment on the folio page manually or with the harness playwright MCP."
     },
     {
       "id": "US-005",

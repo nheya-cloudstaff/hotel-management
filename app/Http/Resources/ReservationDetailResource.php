@@ -21,11 +21,10 @@ class ReservationDetailResource extends ReservationResource
     public function toArray(Request $request): array
     {
         $businessDate = Property::current()->business_date;
-        $balance = $this->balance();
 
         return [
             ...parent::toArray($request),
-            'balance' => ['amount' => $balance, 'formatted' => Money::peso($balance)],
+            'balance' => Money::json($this->balance()),
             'actions' => array_map(fn (ReservationAction $action) => $action->value, $this->allowedActions($businessDate)),
             'check_in_blocked' => $this->displayBlocker(ReservationAction::CheckIn, $businessDate),
             'check_out_blocked' => $this->displayBlocker(ReservationAction::CheckOut, $businessDate),
