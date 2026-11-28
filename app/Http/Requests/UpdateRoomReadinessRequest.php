@@ -25,7 +25,7 @@ class UpdateRoomReadinessRequest extends FormRequest
     }
 
     /**
-     * Whether the move is allowed from the current readiness is checked under a row lock in the controller.
+     * Whether the move is allowed from the current readiness is checked under a row lock in UpdateRoomReadiness.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */

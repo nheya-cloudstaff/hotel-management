@@ -21,6 +21,7 @@
 - API: routes in routes/api.php (prefix /api/v1) inside `Route::middleware(['auth:sanctum', 'active', 'throttle:api'])`; module routes add `module:<key>` exactly like web; responses are API Resources under app/Http/Resources with a `data` wrapper; errors under api/* render as JSON automatically. Tests use `bearer($token)` / `Sanctum::actingAs` against `/api/v1/...` in tests/Feature/Api.
 - Shared business logic lives in `app/Actions/<Module>/<Verb><Noun>` classes with `handle(User $actor, ...)`; they own the transaction, locking and `ActivityLog::record`, and both the web (Inertia) and Api\V1 controllers only validate (same FormRequest, or an Api\ subclass when the input unit differs, e.g. centavos vs pesos), call `handle()`, and shape the response.
 - API money is `App\Support\Money::json($centavos)` → `{amount, formatted}`; API amounts in requests are integer centavos.
+- Inside a transaction, update the row you locked (`Model::lockForUpdate()->findOrFail($id)`), never the route-bound copy: Eloquent skips writes it thinks are no-ops on stale data. Every locking transaction passes `ReservationGuard::ATTEMPTS`; lock users before rooms.
 - Parse Y-m-d query input with `App\Support\QueryDate::parse()` (handles arrays and rolled-over dates like 2026-02-31).
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
@@ -64,4 +65,14 @@
 - **Learnings for future iterations:**
   - Folio totals come from `withFolioTotals()` (lists) / `loadFolioTotals()` (single) as `charges`/`payments` attributes; FolioResource expects them loaded.
   - Laravel's `integer` rule rejects 100.5, so it is the right guard for centavo inputs.
+---
+
+## 2026-11-28 - US-005
+- Housekeeping API (rooms list with allowed next readiness, readiness update, housekeeper assignment) backed by shared actions used by the web HousekeepingController too.
+- Files: app/Actions/Housekeeping/{UpdateRoomReadiness,AssignHousekeeper}.php, app/Http/Controllers/HousekeepingController.php, app/Http/Controllers/Api/V1/HousekeepingController.php, app/Http/Resources/HousekeepingRoomResource.php, app/Models/{Room,User}.php, app/Http/Requests/UpdateRoomReadinessRequest.php (comment), routes/api.php
+- Tests written: 12 tests across 1 file (tests/Feature/Api/HousekeepingApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - Existing FormRequest `authorize()` checks that read `$this->route('room')` work for API routes as long as the parameter name matches.
+  - `->additional([...])` on a paginated resource collection adds top-level keys next to data/links/meta.
+  - Prefer `scopeX` with only the filter; keep eager loads and ordering at call sites.
 ---

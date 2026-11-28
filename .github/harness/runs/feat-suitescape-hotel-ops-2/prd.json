@@ -89,8 +89,8 @@
         "Verify in browser: the Housekeeping page still updates readiness and assignments"
       ],
       "priority": 5,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Readiness updates and housekeeper assignment moved into app/Actions/Housekeeping/{UpdateRoomReadiness,AssignHousekeeper}; web and Api\\V1 HousekeepingController both call them. HousekeepingRoomResource shared (web via resolve()); Room::scopeVisibleInHousekeepingTo + User::assignableHousekeepers shared. API: GET /api/v1/housekeeping/rooms (rooms + `next` readiness for the caller; managers also get `housekeepers`, user-approved), PUT /api/v1/rooms/{id}/readiness, PUT /api/v1/rooms/{id}/housekeeper; permissions come from the existing FormRequests (receptionist read-only, housekeeper own rooms, managers assign). Fixed during review: assignment now locks and writes the current room row (lost-update race when another manager reassigned concurrently) with user→room lock order; both actions retry deadlocks with ReservationGuard::ATTEMPTS. Review: 3 rounds, final clean. Judgement calls left: rooms list paginates at 100 (others 25) so it is effectively one page; AssignHousekeeper reassigns $room to the locked copy. Verify in browser not performed automatically (no Playwright agents); check readiness updates and assignments on the Housekeeping page manually or with the harness playwright MCP."
     },
     {
       "id": "US-006",

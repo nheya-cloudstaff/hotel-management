@@ -35,6 +35,16 @@ class Room extends Model
     }
 
     /**
+     * Limit to a housekeeper's own rooms when the viewer is a housekeeper; everyone else sees every room.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleInHousekeepingTo(Builder $query, User $user): void
+    {
+        $query->when($user->role === Role::Housekeeper, fn (Builder $query) => $query->where('housekeeper_id', $user->id));
+    }
+
+    /**
      * The readiness values the user may move this room to: managers may set any other value,
      * the assigned housekeeper may only take the next cleaning step, everyone else nothing.
      *

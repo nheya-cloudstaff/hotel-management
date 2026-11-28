@@ -78,6 +78,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Active housekeepers a manager can assign rooms to, by name.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public static function assignableHousekeepers(): array
+    {
+        return self::active()->where('role', Role::Housekeeper)->orderBy('name')->get(['id', 'name'])
+            ->map(fn (self $user) => ['id' => $user->id, 'name' => $user->name])->all();
+    }
+
+    /**
      * Lock the target and every active manager, in id order, and return the locked target. A fixed lock order
      * means concurrent staff changes queue up instead of deadlocking. Call inside a transaction, and make every
      * decision from the returned row rather than a copy loaded earlier.
