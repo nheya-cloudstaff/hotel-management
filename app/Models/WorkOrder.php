@@ -55,6 +55,16 @@ class WorkOrder extends Model
     }
 
     /**
+     * Open orders first, then newest first.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOpenFirst(Builder $query): void
+    {
+        $query->orderByRaw('closed_at is not null')->latest('id');
+    }
+
+    /**
      * @return BelongsTo<Room, $this>
      */
     public function room(): BelongsTo

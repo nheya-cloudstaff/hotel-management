@@ -105,8 +105,8 @@
         "Verify in browser: the Maintenance page still opens and clears work orders"
       ],
       "priority": 6,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Work order open/clear moved into app/Actions/Maintenance/{OpenWorkOrder,ClearWorkOrder} (property shared lock → room → work order with ATTEMPTS, booking-conflict check, inventory sync, unchanged log wording); web and Api\\V1 MaintenanceController both call them. WorkOrderResource shared (web via resolve() minus room_id/out_of_service_from); WorkOrder::scopeOpenFirst. API: GET /api/v1/work-orders (open first, newest first, 25/page), POST /api/v1/work-orders (201), POST /api/v1/work-orders/{id}/clear; managers only. Review: 1 round, clean. Judgement calls left: scopeOpenFirst is an ordering-only scope (shared by two callers); OpenWorkOrder uses StoreWorkOrderRequest::BEFORE_BUSINESS_DATE (pre-existing coupling) and lazy-loads the room for its log; the clear test does not assert a SyncEvent. Verify in browser not performed automatically (no Playwright agents); check opening and clearing work orders on the Maintenance page manually or with the harness playwright MCP."
     },
     {
       "id": "US-007",

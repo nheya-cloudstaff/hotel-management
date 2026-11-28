@@ -76,3 +76,12 @@
   - `->additional([...])` on a paginated resource collection adds top-level keys next to data/links/meta.
   - Prefer `scopeX` with only the filter; keep eager loads and ordering at call sites.
 ---
+
+## 2026-11-28 - US-006
+- Maintenance API (list, open, clear work orders) backed by shared OpenWorkOrder/ClearWorkOrder actions used by the web MaintenanceController too.
+- Files: app/Actions/Maintenance/{OpenWorkOrder,ClearWorkOrder}.php, app/Http/Controllers/MaintenanceController.php, app/Http/Controllers/Api/V1/MaintenanceController.php, app/Http/Resources/WorkOrderResource.php, app/Models/WorkOrder.php (scopeOpenFirst), routes/api.php
+- Tests written: 15 tests across 1 file (tests/Feature/Api/MaintenanceApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - When the web page shows a subset of the API resource, resolve the resource and `Arr::except` the extra keys so the page props stay identical.
+  - An ordering-only scope is fine when two callers share the exact ordering (e.g. open work orders first).
+---

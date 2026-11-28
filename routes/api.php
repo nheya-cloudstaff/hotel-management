@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\CashieringController;
 use App\Http\Controllers\Api\V1\HousekeepingController;
+use App\Http\Controllers\Api\V1\MaintenanceController;
 use App\Http\Controllers\Api\V1\MeController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\ReservationStayController;
@@ -40,5 +41,11 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
         Route::get('housekeeping/rooms', [HousekeepingController::class, 'index'])->name('housekeeping.rooms.index');
         Route::put('rooms/{room}/readiness', [HousekeepingController::class, 'updateReadiness'])->whereNumber('room')->name('rooms.readiness.update');
         Route::put('rooms/{room}/housekeeper', [HousekeepingController::class, 'assign'])->whereNumber('room')->name('rooms.housekeeper.update');
+    });
+
+    Route::middleware('module:maintenance')->group(function () {
+        Route::get('work-orders', [MaintenanceController::class, 'index'])->name('work-orders.index');
+        Route::post('work-orders', [MaintenanceController::class, 'store'])->name('work-orders.store');
+        Route::post('work-orders/{workOrder}/clear', [MaintenanceController::class, 'clear'])->whereNumber('workOrder')->name('work-orders.clear');
     });
 });
