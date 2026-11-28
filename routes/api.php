@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\ReservationController;
 use Illuminate\Support\Facades\Route;
 
 // Registered under /api/v1 (bootstrap/app.php). Bearer tokens only: no session, cookies or CSRF.
@@ -14,4 +15,12 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->name('api.')->gro
     Route::get('auth/tokens', [AuthTokenController::class, 'index'])->name('tokens.index');
     Route::delete('auth/tokens/current', [AuthTokenController::class, 'destroyCurrent'])->name('tokens.destroy-current');
     Route::delete('auth/tokens/{token}', [AuthTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
+
+    Route::middleware('module:reservations')->group(function () {
+        Route::get('reservations', [ReservationController::class, 'index'])->name('reservations.index');
+        Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
+        Route::get('reservations/calendar', [ReservationController::class, 'calendar'])->name('reservations.calendar');
+        Route::get('reservations/{reservation}', [ReservationController::class, 'show'])->whereNumber('reservation')->name('reservations.show');
+        Route::put('reservations/{reservation}', [ReservationController::class, 'update'])->whereNumber('reservation')->name('reservations.update');
+    });
 });

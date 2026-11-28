@@ -8,6 +8,7 @@ use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\WorkOrder;
+use App\Support\QueryDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -23,7 +24,7 @@ class RoomCalendar
     public function week(mixed $start): array
     {
         $today = Property::current()->business_date->toImmutable();
-        $first = $this->parseDate($start) ?? $today->subDays(2);
+        $first = QueryDate::parse($start) ?? $today->subDays(2);
         $end = $first->addDays(self::DAYS);
 
         $reservations = Reservation::with('guest')
@@ -52,15 +53,6 @@ class RoomCalendar
                 ],
             ])->all(),
         ];
-    }
-
-    private function parseDate(mixed $value): ?CarbonImmutable
-    {
-        if (! is_string($value) || ! CarbonImmutable::canBeCreatedFromFormat($value, 'Y-m-d')) {
-            return null;
-        }
-
-        return CarbonImmutable::createFromFormat('!Y-m-d', $value);
     }
 
     /**

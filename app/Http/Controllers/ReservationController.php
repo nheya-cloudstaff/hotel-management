@@ -2,21 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ReservationAction;
-use App\Enums\ReservationStatus;
+use App\Actions\Reservations\CreateReservation;
+use App\Actions\Reservations\UpdateReservation;
 use App\Http\Requests\StoreReservationRequest;
 use App\Http\Requests\UpdateReservationRequest;
-use App\Models\ActivityLog;
-use App\Models\Guest;
-use App\Models\Property;
+use App\Http\Resources\ReservationDetailResource;
 use App\Models\Reservation;
 use App\Models\Room;
-use App\Services\ReservationGuard;
 use App\Services\RoomCalendar;
-use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,27 +28,9 @@ class ReservationController extends Controller
         return $this->page($request, $calendar, $reservation);
     }
 
-    public function update(UpdateReservationRequest $request, ReservationGuard $guard, Reservation $reservation): RedirectResponse
+    public function update(UpdateReservationRequest $request, UpdateReservation $updateReservation, Reservation $reservation): RedirectResponse
     {
-        $data = $request->validated();
-
-        $reservation = DB::transaction(function () use ($guard, $reservation, $data) {
-            $locked = $guard->lockFor($reservation, ReservationAction::Edit);
-            $guard->lockRoom($data['room_id'], $data['check_in'], $data['check_out'], $locked->id);
-            $locked->update($data);
-            $locked->postRoomCharge();
-
-            return $locked->load('room');
-        }, ReservationGuard::ATTEMPTS);
-
-        ActivityLog::record($request->user(), sprintf(
-            '%s changed the reservation for %s to room %s (%s – %s).',
-            $request->user()->name,
-            $reservation->guest->name,
-            $reservation->room->number,
-            $reservation->check_in->format('M j'),
-            $reservation->check_out->format('M j'),
-        ));
+        $updateReservation->handle($request->user(), $reservation, $request->validated());
 
         return back();
     }
@@ -85,63 +63,15 @@ class ReservationController extends Controller
      */
     private function detail(Reservation $reservation): array
     {
-        $reservation->load(['guest', 'room.roomType']);
-        $businessDate = Property::current()->business_date;
+        $detail = (new ReservationDetailResource($reservation->load(['guest', 'room.roomType'])))->resolve();
 
-        return [
-            'id' => $reservation->id,
-            'guest' => $reservation->guest->name,
-            'room_id' => $reservation->room_id,
-            'room' => $reservation->room->number,
-            'room_type' => $reservation->room->roomType->name,
-            'check_in' => $reservation->check_in->toDateString(),
-            'check_out' => $reservation->check_out->toDateString(),
-            'nights' => $reservation->nights(),
-            'source' => $reservation->source->value,
-            'status' => $reservation->status->value,
-            'balance' => $reservation->balance(),
-            'actions' => array_map(fn (ReservationAction $action) => $action->value, $reservation->allowedActions($businessDate)),
-            'check_in_blocked' => $this->blockedReason($reservation, ReservationAction::CheckIn, $businessDate),
-            'check_out_blocked' => $this->blockedReason($reservation, ReservationAction::CheckOut, $businessDate),
-        ];
+        // The page shows the balance as plain centavos and doesn't need the guest id.
+        return [...Arr::except($detail, ['guest_id']), 'balance' => $detail['balance']['amount']];
     }
 
-    /**
-     * The reason a status-appropriate action is blocked (e.g. a dirty room or an unpaid balance), for display.
-     */
-    private function blockedReason(Reservation $reservation, ReservationAction $action, CarbonInterface $businessDate): ?string
+    public function store(StoreReservationRequest $request, CreateReservation $createReservation): RedirectResponse
     {
-        return $reservation->status === $action->requiredStatus() ? $reservation->blocker($action, $businessDate) : null;
-    }
-
-    public function store(StoreReservationRequest $request, ReservationGuard $guard): RedirectResponse
-    {
-        $data = $request->validated();
-
-        $reservation = DB::transaction(function () use ($guard, $data) {
-            $guard->lockRoom($data['room_id'], $data['check_in'], $data['check_out']);
-            $guest = Guest::findOrCreateByName($data['guest_name']);
-
-            $reservation = $guest->reservations()->create([
-                'room_id' => $data['room_id'],
-                'check_in' => $data['check_in'],
-                'check_out' => $data['check_out'],
-                'source' => $data['source'],
-                'status' => ReservationStatus::Confirmed,
-            ]);
-            $reservation->postRoomCharge();
-
-            return $reservation;
-        }, ReservationGuard::ATTEMPTS);
-
-        ActivityLog::record($request->user(), sprintf(
-            '%s created a reservation for %s in room %s (%s – %s).',
-            $request->user()->name,
-            $reservation->guest->name,
-            $reservation->room->number,
-            $reservation->check_in->format('M j'),
-            $reservation->check_out->format('M j'),
-        ));
+        $createReservation->handle($request->user(), $request->validated());
 
         return back();
     }

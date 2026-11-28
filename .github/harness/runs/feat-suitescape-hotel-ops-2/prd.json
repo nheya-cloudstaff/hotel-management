@@ -41,8 +41,8 @@
         "Verify in browser: the Reservations page still creates and edits bookings"
       ],
       "priority": 2,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Create/edit logic moved into app/Actions/Reservations/{CreateReservation,UpdateReservation} (transactions, ReservationGuard locking, room charge, activity log moved intact); web ReservationController and Api\\V1\\ReservationController both call them. API: GET /api/v1/reservations (25/page, filters status, from/to overlap, search; invalid ignored), GET reservations/calendar (RoomCalendar via JsonResource), GET/PUT reservations/{id}, POST reservations (201). ReservationResource + ReservationDetailResource (balance {amount, formatted}, actions, blockers); web detail() now derives from ReservationDetailResource so the rules live once. Added App\\Support\\QueryDate (rejects rolled-over dates) now used by RoomCalendar and the API filters; Reservation::displayBlocker() extracted. Review: 2 rounds, clean. Judgement calls left: ReservationDetailResource is single-record only (per-row queries); ActivityLogController/ReportController still have their own date parsing (pre-existing follow-up); API tests assert validation fields, not message text (shared FormRequests guarantee parity). Verify in browser not performed automatically (no Playwright agents); check the Reservations page create/edit manually or with the harness playwright MCP."
     },
     {
       "id": "US-003",

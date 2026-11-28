@@ -139,6 +139,15 @@ class Reservation extends Model
         };
     }
 
+    /**
+     * Why a status-appropriate action is blocked (e.g. a dirty room or an unpaid balance), for display.
+     * Null when the action isn't for this status at all, or when it is allowed.
+     */
+    public function displayBlocker(ReservationAction $action, CarbonInterface $businessDate): ?string
+    {
+        return $this->status === $action->requiredStatus() ? $this->blocker($action, $businessDate) : null;
+    }
+
     private function arrivalBlocker(CarbonInterface $businessDate): ?string
     {
         if (! $this->check_in->isSameDay($businessDate)) {

@@ -19,6 +19,8 @@
 - The night audit close locks the property row (FOR UPDATE) first; anything that must not straddle a close takes a shared lock on the property row first via `ReservationGuard::holdBusinessDate()` (already done inside `lockFor`, `lockRoom` and `lockForPayment`); lock order is property → reservation → room. Single-row settings tables use the `IsSingleRow` trait (unique `singleton` column) for `current()`.
 - Channel sync: Reservation/WorkOrder/RoomType observers call `App\Services\Suitescape\ChannelSync` (queues `PushSyncEvent` after commit); tests fake HTTP with one `Http::fake` whose status is switched via `$this->suitescapeStatus` (later `Http::fake` calls don't override earlier stubs).
 - API: routes in routes/api.php (prefix /api/v1) inside `Route::middleware(['auth:sanctum', 'active', 'throttle:api'])`; module routes add `module:<key>` exactly like web; responses are API Resources under app/Http/Resources with a `data` wrapper; errors under api/* render as JSON automatically. Tests use `bearer($token)` / `Sanctum::actingAs` against `/api/v1/...` in tests/Feature/Api.
+- Shared business logic lives in `app/Actions/<Module>/<Verb><Noun>` classes with `handle(User $actor, ...)`; they own the transaction, locking and `ActivityLog::record`, and both the web (Inertia) and Api\V1 controllers only validate (same FormRequest), call `handle()`, and shape the response.
+- Parse Y-m-d query input with `App\Support\QueryDate::parse()` (handles arrays and rolled-over dates like 2026-02-31).
 - Checks: `vendor/bin/pest`, `vendor/bin/pint --test`, `npx eslint .`, `npm run format:check`, `npm run types`, `npm run build`.
 
 ## 2026-11-28 - US-001
@@ -31,4 +33,15 @@
   - Sanctum `guard => []` means `currentAccessToken()` is always a real PersonalAccessToken in API routes.
   - The `hashed` cast refuses hashes made with a different cost; write test fixtures with `->toBase()->update()`.
   - Two runs on one branch break the harness commit gate; finished runs live in .github/harness/archive/.
+---
+
+## 2026-11-28 - US-002
+- Reservations API (list with filters, calendar, detail, create, edit) backed by shared CreateReservation/UpdateReservation actions used by the web controller too.
+- Files: app/Actions/Reservations/{CreateReservation,UpdateReservation}.php, app/Http/Controllers/Api/V1/ReservationController.php, app/Http/Controllers/ReservationController.php, app/Http/Resources/{ReservationResource,ReservationDetailResource}.php, app/Models/Reservation.php (displayBlocker), app/Services/RoomCalendar.php, app/Support/QueryDate.php, routes/api.php
+- Tests written: 17 tests across 1 file (tests/Feature/Api/ReservationsApiTest.php), hand-written
+- **Learnings for future iterations:**
+  - Pest helper functions are global across test files; give API test helpers distinct names (e.g. `apiStay`).
+  - MySQL `sum()` returns a string; cast before strict comparisons.
+  - Web pages can reuse an API Resource via `(new XResource($model))->resolve()` and reshape the few keys the page expects, keeping one source of rules.
+  - Register literal routes (e.g. `reservations/calendar`) before `<built-in function id>` routes and constrain ids with `whereNumber`.
 ---
