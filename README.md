@@ -41,7 +41,7 @@ Money is stored as integer centavos and shown in PHP. Dates follow the property'
 ## Getting started
 
 ```bash
-git clone https://github.com/nheya-cloudstaff/hotel-management.git
+git clone https://github.com/kevinpauneljohn/hotel-management.git
 cd hotel-management
 
 composer install
